@@ -11,3 +11,26 @@ controls. Keep these entry points separate so the frame avoids loading chat.
 
 From the frontend root, run `pnpm exec vitest run src/views/intent-bench`.
 Publish changes to this repository first, then advance the frontend gitlink.
+
+## Downloadable Bench (experimental Labs)
+
+`standalone/` is a separate sandbox home navigator. It does not replace or import
+the Svelte implementation. It only calls `window.intentView.listWorkspaces()`
+and `window.intentView.openWorkspace(id)`. It mounts inside the host’s `#app`
+element. Opening requires confirmation in the trusted host; the request stays
+pending until the user opens the workspace. Workspace titles and labels are
+rendered as text. No network requests, credentials, host imports or storage are used.
+
+Build with `python3 scripts/build-view.py`. The ignored output is
+`dist/intent-view.zip`, containing root-level `intent-view.json`, `view.js` and
+`view.css`. With an authorized release, update the manifest version and push a
+matching `view-v<version>` tag; the workflow publishes the ZIP as a stable GitHub
+release asset. Install using this public repository's GitHub URL in a host that
+supports the experimental Labs installer. Older hosts may differ.
+
+The navigator supports search, label groups, pinned-first ordering, unread and
+pinned filters, refresh, and workspace opening. Pins and labels are read-only.
+The sandbox SDK does not expose workspace creation, label or pin editing, Inbox
+triage, voice, agents, remote connection management, settings or native frame
+controls. These remain available only through the host or existing Svelte Bench.
+The standalone copy currently uses English labels.

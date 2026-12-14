@@ -1,0 +1,21 @@
+name: Release standalone Bench
+on:
+  push:
+    tags: ['view-v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 -c 'import json, os; assert os.environ["RELEASE_TAG"] == "view-v" + json.load(open("standalone/intent-view.json"))["version"]'
+      - run: python3 scripts/build-view.py
+      - name: Publish bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/intent-view.zip --title "Bench $GITHUB_REF_NAME" --generate-notes
