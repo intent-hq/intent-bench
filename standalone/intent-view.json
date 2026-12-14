@@ -1,1 +1,11 @@
-{"id":"intent-bench","name":"Bench","version":"0.1.0","sdkVersion":1,"permissions":["workspaces.read","workspaces.open"]}
+{
+  "id": "intent-bench",
+  "name": "Bench Navigator",
+  "version": "0.2.0",
+  "sdkVersion": 1,
+  "permissions": [
+    "workspaces.read",
+    "workspaces.open"
+  ],
+  "desktopShell": "bench"
+}

@@ -14,6 +14,16 @@ Publish changes to this repository first, then advance the frontend gitlink.
 
 ## Downloadable Bench (experimental Labs)
 
+Enable Show custom views in desktop Labs, paste https://github.com/intent-hq/intent-bench,
+review the permissions and install. The **View** menu gains two entries.
+
+- **Bench** enables the full cross-machine shell compiled into the desktop app.
+- **Bench Navigator** runs the release ZIP's sandboxed Home screen.
+
+The host checks the repository, ID and desktopShell declaration before enabling
+the native layout. ZIP updates change Navigator. Native behavior changes require
+a desktop release. Removing the package removes both entries.
+
 `standalone/` is a separate sandbox home navigator. It does not replace or import
 the Svelte implementation. It only calls `window.intentView.listWorkspaces()`
 and `window.intentView.openWorkspace(id)`. It mounts inside the host’s `#app`
