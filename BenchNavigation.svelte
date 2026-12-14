@@ -626,7 +626,11 @@
   >
     {#each sections as section (section.key)}
       {@const expanded = Boolean(needle) || !collapsed.includes(section.key)}
-      {@const hasHiddenUnread = !expanded && section.rows.some((row) => row.waiting)}
+      {@const activeRow = section.rows.find(
+        (row) => !row.connection && view === 'workspace' && row.id === workspaceId,
+      )}
+      {@const hasHiddenUnread =
+        !expanded && section.rows.some((row) => row !== activeRow && row.waiting)}
       <div
         class="relative rounded-md"
         data-bench-group={section.key}
@@ -660,10 +664,10 @@
             ></span>{/if}
         </Button>
       </div>
-      {#if expanded}
-        {#each section.rows as row (JSON.stringify([row.connection, row.id]))}
+      {#if expanded || activeRow}
+        {#each expanded ? section.rows : [activeRow!] as row (JSON.stringify( [row.connection, row.id] ))}
           {@const status = resolveWorkspaceStatusState(row.status, row.waiting)}
-          {@const selected = !row.connection && view === 'workspace' && row.id === workspaceId}
+          {@const selected = row === activeRow}
           {@const membership = benchMembershipKey(row.connection || $connectionId, row.id)}
           <div
             use:labelDrop={section}

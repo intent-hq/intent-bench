@@ -533,7 +533,14 @@
   >
     {#each sections as section (section.key)}
       {@const expanded = Boolean(needle) || !collapsed.includes(section.key)}
-      {@const hasHiddenUnread = !expanded && section.rows.some((row) => row.waiting)}
+      {@const activeRow = section.rows.find(
+        (row) =>
+          snapshot.view === 'workspace' &&
+          row.connection === snapshot.shownConnectionId &&
+          row.id === snapshot.workspaceId,
+      )}
+      {@const hasHiddenUnread =
+        !expanded && section.rows.some((row) => row !== activeRow && row.waiting)}
       <div
         class="relative rounded-md"
         data-bench-group={section.key}
@@ -568,12 +575,9 @@
           {/if}
         </Button>
       </div>
-      {#if expanded}
-        {#each section.rows as row (JSON.stringify([row.connection, row.id]))}
-          {@const current =
-            snapshot.view === 'workspace' &&
-            row.connection === snapshot.shownConnectionId &&
-            row.id === snapshot.workspaceId}
+      {#if expanded || activeRow}
+        {#each expanded ? section.rows : [activeRow!] as row (JSON.stringify( [row.connection, row.id] ))}
+          {@const current = row === activeRow}
           {@const membership = benchMembershipKey(row.connection, row.id)}
           {@const state = resolveWorkspaceStatusState(row.status, row.waiting)}
           {@const status = getWorkspaceStatusPresentation(state)}
