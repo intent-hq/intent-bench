@@ -1,11 +1,11 @@
 {
   "id": "intent-bench",
   "name": "Bench Navigator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "sdkVersion": 1,
   "permissions": [
     "workspaces.read",
-    "workspaces.open"
+    "workspaces.open", "workspaces.remote"
   ],
   "desktopShell": "bench"
 }

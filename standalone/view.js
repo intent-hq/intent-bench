@@ -10,7 +10,7 @@
   function render() {
     groups.replaceChildren();
     const query = search.value.trim().toLocaleLowerCase();
-    const visible = workspaces.filter(w => (filter !== 'pinned' || w.pinned) && (filter !== 'unread' || w.unread) && `${w.title} ${w.label || ''}`.toLocaleLowerCase().includes(query));
+    const visible = workspaces.filter(w => (filter !== 'pinned' || w.pinned) && (filter !== 'unread' || w.unread) && `${w.title} ${w.host || ""} ${w.label || ''}`.toLocaleLowerCase().includes(query));
     const sections = new Map();
     for (const w of [...visible].sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || a.title.localeCompare(b.title))) {
       const key = w.pinned ? 'Pinned' : w.label || 'Workspaces';
@@ -24,7 +24,7 @@
       for (const w of entries) {
         const button = document.createElement('button'); button.className = 'workspace';
         const title = document.createElement('strong'); title.textContent = w.title || 'Untitled workspace';
-        const detail = document.createElement('span'); detail.textContent = [w.label, w.unread ? 'Unread' : 'Open workspace'].filter(Boolean).join(' · ');
+        const detail = document.createElement('span'); detail.textContent = [w.host, w.label, w.unread ? 'Unread' : 'Open workspace'].filter(Boolean).join(' · ');
         button.append(title, detail);
         button.addEventListener('click', async () => {
           if (opening) return;
@@ -53,6 +53,7 @@
     root.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     render();
   }));
+  window.addEventListener('intent-workspaces-changed', () => { if (!opening) void load(); });
   refresh.addEventListener('click', load);
   void load();
 })();

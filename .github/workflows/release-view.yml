@@ -1,21 +1,45 @@
 name: Release standalone Bench
 on:
   push:
-    tags: ['view-v*']
+    branches: [main]
+
 permissions:
   contents: write
+
+concurrency:
+  group: bench-release
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: github.repository == 'intent-hq/intent-bench'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Check release version
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
+        with:
+          persist-credentials: false
+      - name: Build and validate the installer asset
         run: |
-          python3 -c 'import json, os; assert os.environ["RELEASE_TAG"] == "view-v" + json.load(open("standalone/intent-view.json"))["version"]'
-      - run: python3 scripts/build-view.py
-      - name: Publish bundle
+          node --check standalone/view.js
+          python3 scripts/build-view.py --release-number "$GITHUB_RUN_NUMBER"
+          unzip -t dist/intent-view.zip
+          version=$(unzip -p dist/intent-view.zip intent-view.json | jq -er .version)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish stable release for the current main commit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/intent-view.zip --title "Bench $GITHUB_REF_NAME" --generate-notes
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "Skipping superseded commit $GITHUB_SHA"
+            exit 0
+          fi
+          tag="view-v$VERSION"
+          if gh release view "$tag" --json isDraft --jq .isDraft | grep -qx false; then
+            echo "$tag already published"
+            exit 0
+          fi
+          gh release create "$tag" dist/intent-view.zip --target "$GITHUB_SHA" \
+            --title "Bench $VERSION" --generate-notes --latest

@@ -18,7 +18,9 @@ Enable Show custom views in desktop Labs, paste https://github.com/intent-hq/int
 review the permissions and install. The **View** menu gains two entries.
 
 - **Bench** enables the full cross-machine shell compiled into the desktop app.
-- **Bench Navigator** runs the release ZIP's sandboxed Home screen.
+- **Bench Navigator** runs the release ZIP's sandboxed Home screen. Grant workspace reading and cross-machine access
+  in Labs to include saved machines. Opening requires the open permission
+  and confirmation in Intent.
 
 The host checks the repository, ID and desktopShell declaration before enabling
 the native layout. ZIP updates change Navigator. Native behavior changes require
@@ -33,12 +35,14 @@ rendered as text. No network requests, credentials, host imports or storage are 
 
 Build with `python3 scripts/build-view.py`. The ignored output is
 `dist/intent-view.zip`, containing root-level `intent-view.json`, `view.js` and
-`view.css`. With an authorized release, update the manifest version and push a
-matching `view-v<version>` tag; the workflow publishes the ZIP as a stable GitHub
-release asset. Install using this public repository's GitHub URL in a host that
+`view.css`. Every push to main builds the ZIP and publishes a stable
+`view-v<version>` release for the current main commit. The workflow uses the
+manifest major and minor numbers and the GitHub Actions run number for the
+patch. Increase the minor number if the workflow counter is reset. Reproduce
+a release locally with `python3 scripts/build-view.py --release-number 42`. Install using this public repository's GitHub URL in a host that
 supports the experimental Labs installer. Older hosts may differ.
 
-The navigator supports search, label groups, pinned-first ordering, unread and
+The navigator supports machine and workspace search, label groups, pinned-first ordering, unread and
 pinned filters, refresh, and workspace opening. Pins and labels are read-only.
 The sandbox SDK does not expose workspace creation, label or pin editing, Inbox
 triage, voice, agents, remote connection management, settings or native frame
