@@ -1,6 +1,6 @@
 # Intent Bench
 
-This desktop view compiles inside cloudlands-fe at `src/views/intent-bench`.
+This experimental desktop view builds as an independent installable package.
 The host supplies Svelte, dependencies, translations and the renderer SDK at
 `$features/desktop-views/sdk`. Production view files import host APIs only
 through that directory, the shared Bench wire types and generated Paraglide translations. Integration tests may mock the underlying host modules.
@@ -9,42 +9,36 @@ BenchShell is the home and workspace surface. FrameBenchSidebar runs in the
 native frame. BenchVoice and BenchAgentNavigation provide the voice and tab
 controls. Keep these entry points separate so the frame avoids loading chat.
 
-From the frontend root, run `pnpm exec vitest run src/views/intent-bench`.
-Publish changes to this repository first, then advance the frontend gitlink.
+In Intent, enable **Settings → Labs → Show custom views**, paste
+`https://github.com/intent-hq/intent-bench`, review the full access prompt and
+choose **View → Bench**. The package executes inside Intent with access to
+your files, accounts and connected machines. Only approve code you trust.
+The shell release is independent of the frontend release.
 
 ## Downloadable Bench (experimental Labs)
 
-Enable Show custom views in desktop Labs, paste https://github.com/intent-hq/intent-bench,
-review the permissions and install. The **View** menu gains two entries.
+The release ZIP installs the full Bench shell separately from Intent. It contains
+`intent-view.json`, `shell.js`, and `shell.css` at its root.
+Full Bench requires a host supporting
+`shellApi: 1`, the official repository ID, and native approval of the exact shell
+digest. A changed shell requires approval again; older hosts may differ.
 
-- **Bench** enables the full cross-machine shell compiled into the desktop app.
-- **Bench Navigator** runs the release ZIP's sandboxed Home screen. Grant workspace reading and cross-machine access
-  in Labs to include saved machines. Opening requires the open permission
-  and confirmation in Intent.
+Run `pnpm install --frozen-lockfile`, then `pnpm build`. The result is
+`dist/intent-view.zip`. To reproduce a release number, build the shell first and
+run `python3 scripts/build-view.py --release-number 42`. Release CI uses the same
+locked dependencies. ZIP metadata and compiler filenames are stable.
 
-The host checks the repository, ID and desktopShell declaration before enabling
-the native layout. ZIP updates change Navigator. Native behavior changes require
-a desktop release. Removing the package removes both entries.
+`shell.js` is a JavaScript expression returning a synchronous factory. Call it
+with the host SDK map keyed by exact external import paths. `sdk.frameOnly`
+selects a separate frame factory that returns only `FrameBenchSidebar`, without
+executing the app graph. The app factory returns all four shell components.
+Svelte 5.60.0 is shared with the host, never bundled. The generated
+`dist/shell-imports.json` records the external module requirements by factory.
 
-`standalone/` is a separate sandbox home navigator. It does not replace or import
-the Svelte implementation. It only calls `window.intentView.listWorkspaces()`
-and `window.intentView.openWorkspace(id)`. It mounts inside the host’s `#app`
-element. Opening requires confirmation in the trusted host; the request stays
-pending until the user opens the workspace. Workspace titles and labels are
-rendered as text. No network requests, credentials, host imports or storage are used.
+The host must put each shell surface inside `.intent-bench-shell`. The stylesheet
+uses CSS scope to contain component styles and generated Tailwind utilities;
+it does not ship a global reset. Host theme tokens and shared SDK component
+styles remain host-owned. `scripts/shell-theme.css` records the utility token
+mapping used by this package. Keep it aligned with the shell API contract.
 
-Build with `python3 scripts/build-view.py`. The ignored output is
-`dist/intent-view.zip`, containing root-level `intent-view.json`, `view.js` and
-`view.css`. Every push to main builds the ZIP and publishes a stable
-`view-v<version>` release for the current main commit. The workflow uses the
-manifest major and minor numbers and the GitHub Actions run number for the
-patch. Increase the minor number if the workflow counter is reset. Reproduce
-a release locally with `python3 scripts/build-view.py --release-number 42`. Install using this public repository's GitHub URL in a host that
-supports the experimental Labs installer. Older hosts may differ.
-
-The navigator supports machine and workspace search, label groups, pinned-first ordering, unread and
-pinned filters, refresh, and workspace opening. Pins and labels are read-only.
-The sandbox SDK does not expose workspace creation, label or pin editing, Inbox
-triage, voice, agents, remote connection management, settings or native frame
-controls. These remain available only through the host or existing Svelte Bench.
-The standalone copy currently uses English labels.
+No publish or installation step is part of the local build.

@@ -8,9 +8,9 @@ root = Path(__file__).resolve().parent.parent
 source = root / "standalone"
 manifest = json.loads((source / "intent-view.json").read_text(encoding="utf-8"))
 if (manifest["sdkVersion"], manifest["id"], manifest["desktopShell"]) != (1, "intent-bench", "bench"):
-    raise ValueError("The release must register the official Bench layout and Navigator")
-if set(manifest["permissions"]) != {"workspaces.read", "workspaces.open", "workspaces.remote"}:
-    raise ValueError("Unexpected Navigator permissions")
+    raise ValueError("Invalid Bench identity")
+if manifest.get("shellApi") != 1 or manifest["permissions"]:
+    raise ValueError("Expected a full shell without sandbox permissions")
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--release-number", type=int)
@@ -24,10 +24,10 @@ if args.release_number is not None:
 out = root / "dist"
 out.mkdir(exist_ok=True)
 with ZipFile(out / "intent-view.zip", "w") as bundle:
-    for name in ("intent-view.json", "view.js", "view.css"):
+    for name in ("intent-view.json", "shell.js", "shell.css"):
         entry = ZipInfo(name)
         entry.compress_type = ZIP_DEFLATED
         entry.external_attr = 0o100644 << 16
-        data = (json.dumps(manifest, indent=2) + "\n").encode() if name == "intent-view.json" else (source / name).read_bytes()
+        data = (json.dumps(manifest, indent=2) + "\n").encode() if name == "intent-view.json" else ((out if name.startswith("shell.") else source) / name).read_bytes()
         bundle.writestr(entry, data)
 print(out / "intent-view.zip")

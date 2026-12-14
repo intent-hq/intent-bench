@@ -1,0 +1,15 @@
+{
+  "name": "intent-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-shell.mjs && python3 scripts/build-view.py"
+  },
+  "devDependencies": {
+    "svelte": "5.60.0",
+    "esbuild": "0.25.12",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/postcss": "4.3.5",
+    "postcss": "8.5.34"
+  }
+}
