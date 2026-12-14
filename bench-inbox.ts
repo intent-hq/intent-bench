@@ -20,6 +20,7 @@ import {
   selectAllWorkspaceAgents,
   selectForegroundWorkspaceAgents,
   selectPermissionRequests,
+  selectPrincipalSnapshot,
   isPinnedWorkspaceLabel,
 } from '$features/desktop-views/sdk/state';
 import {
@@ -110,15 +111,15 @@ export function isNeedsMeKind(kind: BenchInboxKind): boolean {
 
 export function remoteInbox(
   rows: RemoteRow[],
-  preferences: BenchSectionsState,
+  preferences: BenchSectionsState | null,
 ): BenchRemoteInboxItem[] {
   return rows
     .flatMap<BenchRemoteInboxItem>((row) => {
       const status = row.status;
       const activity = benchActivity(
-        preferences,
+        preferences ?? {},
         benchMembershipKey(row.connection, row.id),
-        row.waiting,
+        preferences !== null && row.waiting,
       );
       const timestamp = row.sent || row.created || 0;
       if (status.displayStatus === 'failed') {
@@ -142,6 +143,7 @@ export function remoteInbox(
 }
 
 export const selectBenchInbox = store.createSelector((state) => {
+  const ready = !!selectPrincipalSnapshot.select(state);
   const triage = state.benchInbox;
   const records = triage.scope === selectHomePersistenceScope.select(state) ? triage.records : {};
   const permissions = selectPermissionRequests.select(state);
@@ -164,7 +166,7 @@ export const selectBenchInbox = store.createSelector((state) => {
       const label = customLabel(workspace);
       const workspaceUpdatedAt = parseTimestamp(workspace.updatedAt ?? workspace.createdAt);
       const membershipKey = benchMembershipKey(state.connections.windowBackendId, workspace.id);
-      const activity = benchActivity(state.benchSections, membershipKey, true);
+      const activity = benchActivity(ready ? state.benchSections : {}, membershipKey, ready);
 
       const coveredAgentIds = new Set<string>();
       const rawEvents: BenchInboxEvent[] = [];

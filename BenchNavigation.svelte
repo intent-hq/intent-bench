@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { readPersonal } from './bench-personal';
   import {
     WorkspaceRepoLauncher,
     conversationPanelId,
@@ -200,6 +201,8 @@
   const personal = store.createSelector((state) => state.benchSections)();
   const connectionId = selectCurrentConnectionId();
   const order = createBenchOrder();
+  const principal = selectPrincipalSnapshot();
+  const storageKey = $derived($principal ? 'bench.sections:' + $principal.principal.id : null);
   const ordered = $derived(
     order(
       [...$rows.map((row) => ({ ...row, connection: '', host: currentLabel })), ...remote].map(
@@ -209,7 +212,9 @@
             ...benchActivity(
               $personal,
               benchMembershipKey(row.connection || $connectionId, row.id),
-              row.waiting && !(!row.connection && view === 'workspace' && row.id === workspaceId),
+              !!storageKey &&
+                row.waiting &&
+                !(!row.connection && view === 'workspace' && row.id === workspaceId),
             ),
           };
         },
@@ -252,19 +257,10 @@
     }
   });
   const localSearchName = $derived(!currentLabel ? m.bench_local() : '');
-  const principal = selectPrincipalSnapshot();
-  const storageKey = $derived($principal ? 'bench.sections:' + $principal.principal.id : null);
-  $effect(() => {
+  $effect.pre(() => {
     const key = storageKey;
     function load() {
-      const saved = key ? safeLocalStorage.getJSON<BenchSectionsState>(key) : null;
-      store.dispatch(
-        setBenchSections(
-          saved && Array.isArray(saved.sections) && saved.memberships
-            ? saved
-            : initialBenchSectionsState,
-        ),
-      );
+      store.dispatch(setBenchSections(readPersonal(key) ?? initialBenchSectionsState));
     }
     load();
     const sync = (event: StorageEvent) => {

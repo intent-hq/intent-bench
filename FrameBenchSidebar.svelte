@@ -37,7 +37,7 @@
     faWandMagicSparkles,
   } from '@fortawesome/free-solid-svg-icons';
   import { Button, Input, Select, WINDOW_TITLEBAR_HEIGHT_PX } from '$features/desktop-views/sdk/ui';
-  import { safeLocalStorage } from '$features/desktop-views/sdk/platform';
+  import { readPersonal } from './bench-personal';
   import { clampBenchSidebarWidth } from '$shared/types/bench';
   import { m } from '$shared/paraglide/messages.js';
   import {
@@ -69,7 +69,7 @@
 
   let grouped = $state(benchGroupByRepoPreference.read() ?? false);
   let collapsed = $state<string[]>(benchCollapsedPreference.read() ?? []);
-  let personal = $state<BenchSectionsState>(initialBenchSectionsState);
+  let personal = $state.raw<BenchSectionsState | null>(null);
   let sidebarWidth = $state(benchSidebarWidthPreference.read() ?? BENCH_SIDEBAR_DEFAULT_WIDTH);
   let resizing = $state(false);
   let stopResize: (() => void) | undefined;
@@ -111,15 +111,10 @@
     }
   });
 
-  $effect(() => {
+  $effect.pre(() => {
     const key = storageKey;
     function load() {
-      const saved = key ? safeLocalStorage.getJSON<BenchSectionsState>(key) : null;
-      const loaded =
-        saved && Array.isArray(saved.sections) && saved.memberships
-          ? saved
-          : initialBenchSectionsState;
-      personal = loaded;
+      personal = readPersonal(key);
     }
     load();
     const sync = (event: StorageEvent) => {
@@ -253,9 +248,10 @@
           ...row,
           created: row.created ?? 0,
           ...benchActivity(
-            personal,
+            personal ?? initialBenchSectionsState,
             key,
-            row.waiting &&
+            personal !== null &&
+              row.waiting &&
               !(
                 snapshot.view === 'workspace' &&
                 row.connection === snapshot.shownConnectionId &&
@@ -380,7 +376,7 @@
 
     const items: Extract<FrameBenchAction, { type: 'openWorkspaceMenu' }>['items'] = [
       { id: 'rename', label: m.chat_toolClassifier_rename_label() },
-      { id: 'follow', label: m.bench_follow(), checked: !!personal.following?.[membership] },
+      { id: 'follow', label: m.bench_follow(), checked: !!personal?.following?.[membership] },
       { id: 'mute', label: m.bench_mute(), checked: row.muted },
       { id: 'sep-labels', label: '', separator: true },
       ...benchLabelItems(labels, row.label).slice(0, 2002),

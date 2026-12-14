@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { readPersonal } from './bench-personal';
   import { conversationPanelId, renameWorkspaceTitle } from '$features/desktop-views/sdk/workspace';
   import { ChiefCard, HomeAssistantPanels } from '$features/desktop-views/sdk/assistant';
   import { setContext, untrack, type Snippet } from 'svelte';
@@ -117,18 +118,11 @@
 
   const storageKey = $derived($principal ? 'bench.sections:' + $principal.principal.id : null);
 
-  $effect(() => {
+  $effect.pre(() => {
     const key = storageKey;
     if (!frameHosted || !active) return;
     function load() {
-      const saved = key ? safeLocalStorage.getJSON<BenchSectionsState>(key) : null;
-      store.dispatch(
-        setBenchSections(
-          saved && Array.isArray(saved.sections) && saved.memberships
-            ? saved
-            : initialBenchSectionsState,
-        ),
-      );
+      store.dispatch(setBenchSections(readPersonal(key) ?? initialBenchSectionsState));
     }
     load();
     const sync = (event: StorageEvent) => {
@@ -156,7 +150,7 @@
     unavailable,
     reconnect,
   } = (sharedRemote ??= remoteBenchRows(selectBackendConnections(), connectionId, scope));
-  const remoteItems = $derived(active ? remoteInbox($remote, $personal) : []);
+  const remoteItems = $derived(active ? remoteInbox($remote, storageKey ? $personal : null) : []);
   let navigation = $state<BenchNavigation>();
   let voiceHost = $state<HTMLDivElement>();
 
