@@ -1,4 +1,10 @@
 <script lang="ts">
+  import {
+    IntentNavigationIcon,
+    WorkspaceStatusIcon,
+    getWorkspaceStatusPresentation,
+    resolveWorkspaceStatusState,
+  } from '$features/desktop-views/sdk/icons';
   import { createListInteraction } from './bench-list-interaction.svelte';
   import { benchLabelItems } from './bench-labels';
   import {
@@ -19,7 +25,6 @@
   import {
     faBell,
     faBellSlash,
-    faChevronDown,
     faChevronRight,
     faClock,
     faEllipsis,
@@ -33,22 +38,14 @@
     faThumbtack,
     faWandMagicSparkles,
   } from '@fortawesome/free-solid-svg-icons';
-  import {
-    Button,
-    Input,
-    getWorkspaceStatusPresentation,
-    resolveWorkspaceStatusState,
-    WINDOW_TITLEBAR_HEIGHT_PX,
-  } from '$features/desktop-views/sdk/ui';
-  import { IntentNavigationIcon } from '$features/desktop-views/sdk/IntentNavigationIcon';
-  import { WorkspaceStatusIcon } from '$features/desktop-views/sdk/WorkspaceStatusIcon';
+  import { Button, Input, Select, WINDOW_TITLEBAR_HEIGHT_PX } from '$features/desktop-views/sdk/ui';
   import { safeLocalStorage } from '$features/desktop-views/sdk/platform';
+  import { clampBenchSidebarWidth } from '$shared/types/bench';
+  import { m } from '$shared/paraglide/messages.js';
   import {
-    m,
     BENCH_SIDEBAR_DEFAULT_WIDTH,
     BENCH_SIDEBAR_MAX_WIDTH,
     BENCH_SIDEBAR_MIN_WIDTH,
-    clampBenchSidebarWidth,
     type FrameBenchAction,
     type FrameBenchSnapshot,
   } from '$features/desktop-views/sdk/contracts';
@@ -482,22 +479,24 @@
         </Button>
         {#if assistantHosts.length}
           <div class="relative min-w-0 max-w-[48%]">
-            <select
-              class="w-full cursor-pointer appearance-none truncate rounded-md bg-transparent py-1 pr-4 pl-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label={m.home_assistant() + ' · ' + m.devConsole_links_machine_label()}
-              value={assistantHost?.id ?? 'local'}
-              onchange={(event) => openAssistant(event.currentTarget.value)}
-            >
-              <option value="local">{m.layout_daemonStatus_localConnection_label()}</option>
-              {#each assistantHosts as host (host.id)}
-                <option value={host.id}>{host.label}</option>
-              {/each}
-            </select>
-            <span
-              class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
-            >
-              <Fa icon={faChevronDown} size="xs" />
-            </span>
+            <Select.Root value={assistantHost?.id ?? 'local'} onchange={(id) => openAssistant(id)}>
+              <Select.Trigger
+                class="h-7 w-full text-xs text-muted-foreground"
+                aria-label={m.home_assistant() + ' · ' + m.devConsole_links_machine_label()}
+              >
+                <span class="truncate"
+                  >{assistantHost?.label ?? m.layout_daemonStatus_localConnection_label()}</span
+                >
+              </Select.Trigger>
+              <Select.Content portal>
+                <Select.Item value="local" label={m.layout_daemonStatus_localConnection_label()}
+                  >{m.layout_daemonStatus_localConnection_label()}</Select.Item
+                >
+                {#each assistantHosts as host (host.id)}
+                  <Select.Item value={host.id} label={host.label}>{host.label}</Select.Item>
+                {/each}
+              </Select.Content>
+            </Select.Root>
           </div>
         {/if}
       </div>

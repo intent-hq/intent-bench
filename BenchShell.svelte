@@ -5,16 +5,17 @@
 </script>
 
 <script lang="ts">
+  import { conversationPanelId } from '$features/desktop-views/sdk/workspace';
+  import { ChiefCard, HomeAssistantPanels } from '$features/desktop-views/sdk/assistant';
   import { setContext, untrack, type Snippet } from 'svelte';
   import {
     IntentMarkLoader,
-    conversationPanelId,
     getPanelKeyboardShortcuts,
     prompt,
     notify,
   } from '$features/desktop-views/sdk/ui';
+  import { m } from '$shared/paraglide/messages.js';
   import {
-    m,
     type BenchRendererReport,
     type BenchSidebarRow,
     type BenchViewMode,
@@ -55,8 +56,6 @@
     selectCurrentConnection,
     selectCurrentConnectionId,
   } from '$features/desktop-views/sdk/state';
-  import { HomeAssistantPanels } from '$features/desktop-views/sdk/HomeAssistantPanels';
-  import { ChiefCard } from '$features/desktop-views/sdk/ChiefCard';
   import BenchNavigation from './BenchNavigation.svelte';
   import BenchInbox from './BenchInbox.svelte';
   import BenchVoice from './BenchVoice.svelte';

@@ -1,4 +1,14 @@
 <script lang="ts">
+  import {
+    WorkspaceRepoLauncher,
+    conversationPanelId,
+  } from '$features/desktop-views/sdk/workspace';
+  import {
+    IntentNavigationIcon,
+    WorkspaceStatusIcon,
+    getWorkspaceStatusPresentation,
+    resolveWorkspaceStatusState,
+  } from '$features/desktop-views/sdk/icons';
   import { createListInteraction } from './bench-list-interaction.svelte';
   import { benchLabelItems } from './bench-labels';
   import {
@@ -21,7 +31,6 @@
     createBenchOrder,
     createBenchListGuard,
   } from '$features/desktop-views/sdk/preferences';
-  import { WorkspaceRepoLauncher } from '$features/desktop-views/sdk/WorkspaceRepoLauncher';
   import {
     selectOnboardingActive,
     selectPrincipalSnapshot,
@@ -48,9 +57,6 @@
     getCounterScaledTitlebarHeight,
     Input,
     getPanelKeyboardShortcuts,
-    conversationPanelId,
-    resolveWorkspaceStatusState,
-    getWorkspaceStatusPresentation,
   } from '$features/desktop-views/sdk/ui';
 
   import { getContext, tick, untrack } from 'svelte';
@@ -69,16 +75,14 @@
     faWandMagicSparkles,
     faTableColumns,
   } from '@fortawesome/free-solid-svg-icons';
-  import { IntentNavigationIcon } from '$features/desktop-views/sdk/IntentNavigationIcon';
   import { navigateToSettings } from '$features/desktop-views/sdk/navigation';
   import {
     hasCapability,
     safeLocalStorage,
     formatConnectionLabel,
   } from '$features/desktop-views/sdk/platform';
-  import { m } from '$features/desktop-views/sdk/contracts';
+  import { m } from '$shared/paraglide/messages.js';
   import { selectBenchRows } from './bench-selectors';
-  import { WorkspaceStatusIcon } from '$features/desktop-views/sdk/WorkspaceStatusIcon';
   import type { RemoteRow } from './bench-remote';
   import BenchVoice from './BenchVoice.svelte';
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { HomeWorkspaceDetail } from '$features/desktop-views/sdk/workspace';
   import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { benchMarkReadRequested, store } from '$features/desktop-views/sdk/state';
@@ -17,13 +18,14 @@
     faShieldHalved,
   } from '@fortawesome/free-solid-svg-icons';
   import {
+    isTextEntryTarget,
     notify,
     Button,
     formatCompactRelativeTime,
     formatTime,
   } from '$features/desktop-views/sdk/ui';
-  import { m, type Workspace } from '$features/desktop-views/sdk/contracts';
-  import { HomeWorkspaceDetail } from '$features/desktop-views/sdk/HomeWorkspaceDetail';
+  import { m } from '$shared/paraglide/messages.js';
+  import { type Workspace } from '$features/desktop-views/sdk/contracts';
   import {
     setHomePreviewAgent,
     selectHomePersistenceScope,
@@ -307,14 +309,7 @@
   const orderedLocal = $derived(sections.flatMap((section) => section.local));
 
   function handleListKeydown(event: KeyboardEvent) {
-    if (
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLTextAreaElement ||
-      (event.target instanceof HTMLElement && event.target.isContentEditable)
-    ) {
+    if (event.metaKey || event.ctrlKey || event.altKey || isTextEntryTarget(event.target)) {
       return;
     }
     if (event.key === 'Escape' && previewWorkspace) {
@@ -412,7 +407,7 @@
           <div
             class="sticky top-0 z-10 flex items-center justify-between bg-background/95 px-4 py-1.5 backdrop-blur-xs"
           >
-            <h2 class="type-caption font-medium tracking-wide text-muted-foreground uppercase">
+            <h2 class="type-caption font-medium tracking-wide text-muted-foreground">
               {section.label}
             </h2>
             {#if section.local.length + section.remote.length > 0}

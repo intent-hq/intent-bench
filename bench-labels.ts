@@ -1,4 +1,4 @@
-import { m } from '$features/desktop-views/sdk/contracts';
+import { m } from '$shared/paraglide/messages.js';
 
 export function benchLabelItems(labels: readonly string[], current?: string | null) {
   return [

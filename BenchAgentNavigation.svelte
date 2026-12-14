@@ -3,7 +3,7 @@
   import { resolveWorkspaceTabKeyAction, Button } from '$features/desktop-views/sdk/ui';
   import { untrack } from 'svelte';
   import { writable } from 'svelte/store';
-  import { m } from '$features/desktop-views/sdk/contracts';
+  import { m } from '$shared/paraglide/messages.js';
   import {
     store,
     selectForegroundWorkspaceAgents,

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { AssistantVoice } from '$features/desktop-views/sdk/assistant';
   import { validVoiceTarget } from './bench-voice-target';
-  import { AssistantVoice } from '$features/desktop-views/sdk/AssistantVoice';
-  import { m, CHIEF_WORKSPACE_ID } from '$features/desktop-views/sdk/contracts';
+  import { m } from '$shared/paraglide/messages.js';
+  import { CHIEF_WORKSPACE_ID } from '$features/desktop-views/sdk/contracts';
   import { formatConnectionLabel } from '$features/desktop-views/sdk/platform';
   import {
     selectAgentSession,

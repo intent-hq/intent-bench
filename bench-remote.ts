@@ -1,8 +1,8 @@
+import { m } from '$shared/paraglide/messages.js';
 import { derived, writable } from 'svelte/store';
 import type { Readable } from 'svelte/store';
 import {
   type ConnectionRecord,
-  m,
   type BenchWorkspace as Ref,
 } from '$features/desktop-views/sdk/contracts';
 import {
