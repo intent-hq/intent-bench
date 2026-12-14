@@ -333,6 +333,9 @@
       workspaceId,
       view: view === 'loading' ? 'workspace' : view,
       inboxCount,
+      remoteUnreadKeys: remoteItems
+        .filter((item) => item.kind === 'unread')
+        .map(({ row }) => benchMembershipKey(row.connection, row.id)),
       collaboratorOnly: $collaboratorOnly,
       onboarding: $onboarding,
       health: $health,
