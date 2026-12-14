@@ -37,7 +37,7 @@
     faWandMagicSparkles,
   } from '@fortawesome/free-solid-svg-icons';
   import { Button, Input, Select, WINDOW_TITLEBAR_HEIGHT_PX } from '$features/desktop-views/sdk/ui';
-  import { readPersonal } from './bench-personal';
+  import { muteStorageKey, readPersonal } from './bench-personal';
   import { clampBenchSidebarWidth } from '$shared/types/bench';
   import { m } from '$shared/paraglide/messages.js';
   import {
@@ -118,7 +118,7 @@
     }
     load();
     const sync = (event: StorageEvent) => {
-      if (event.key === key) load();
+      if (event.key === key || event.key === muteStorageKey) load();
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);

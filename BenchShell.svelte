@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-  import { readPersonal } from './bench-personal';
+  import { muteStorageKey, readPersonal, savePersonal } from './bench-personal';
   import { conversationPanelId, renameWorkspaceTitle } from '$features/desktop-views/sdk/workspace';
   import { ChiefCard, HomeAssistantPanels } from '$features/desktop-views/sdk/assistant';
   import { setContext, untrack, type Snippet } from 'svelte';
@@ -27,11 +27,7 @@
     listenForBenchCommands,
     navigateToSettings,
   } from '$features/desktop-views/sdk/navigation';
-  import {
-    hasCapability,
-    safeLocalStorage,
-    formatConnectionLabel,
-  } from '$features/desktop-views/sdk/platform';
+  import { hasCapability, formatConnectionLabel } from '$features/desktop-views/sdk/platform';
   import {
     benchReportRequested,
     benchLabelRequested,
@@ -126,7 +122,7 @@
     }
     load();
     const sync = (event: StorageEvent) => {
-      if (event.key === key) load();
+      if (event.key === key || event.key === muteStorageKey) load();
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -212,7 +208,7 @@
   );
 
   function saveSections(value: BenchSectionsState) {
-    if (storageKey) safeLocalStorage.setJSON(storageKey, value);
+    if (storageKey) savePersonal(storageKey, $personal, value);
     store.dispatch(setBenchSections(value));
   }
 

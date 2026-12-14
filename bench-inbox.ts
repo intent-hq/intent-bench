@@ -121,6 +121,7 @@ export function remoteInbox(
         benchMembershipKey(row.connection, row.id),
         preferences !== null && row.waiting,
       );
+      if (!preferences || activity.muted) return [];
       const timestamp = row.sent || row.created || 0;
       if (status.displayStatus === 'failed') {
         return [{ row, kind: 'failed', update: false, timestamp }];
@@ -149,7 +150,14 @@ export const selectBenchInbox = store.createSelector((state) => {
   const permissions = selectPermissionRequests.select(state);
   return selectWorkspaceItems
     .select(state)
-    .filter((workspace) => workspace.status === WorkspaceStatus.Active)
+    .filter(
+      (workspace) =>
+        ready &&
+        workspace.status === WorkspaceStatus.Active &&
+        !state.benchSections.muted?.[
+          benchMembershipKey(state.connections.windowBackendId, workspace.id)
+        ],
+    )
     .map((workspace) => {
       const agents = selectAllWorkspaceAgents.select(state, workspace.id);
       const directAgents = selectForegroundWorkspaceAgents
