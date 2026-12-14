@@ -68,9 +68,7 @@
     initialBenchSectionsState,
     setBenchSections,
     type BenchSectionsState,
-    expireWorkspaceSnoozes,
     toggleBenchPreference,
-    toggleWorkspaceSnooze,
   } from '$features/desktop-views/sdk/preferences';
   import { readInboxTriage } from './bench-inbox-triage';
   import { selectBenchInbox, remoteInbox } from './bench-inbox';
@@ -101,7 +99,6 @@
   )();
   const inbox = selectBenchInbox();
   const scope = selectHomePersistenceScope();
-  const triage = store.createSelector((state) => state.benchInbox)();
   const personal = store.createSelector((state) => state.benchSections)();
   const principal = selectPrincipalSnapshot();
   const health = selectDaemonHealth();
@@ -115,9 +112,7 @@
   const machineShown = selectIsRailMachineShown();
   const pendingMachine = store.createSelector((state) => state.machineRail.pendingId)();
   const currentLabel = $derived(
-    $currentHost && !$currentHost.isLocal
-      ? formatConnectionLabel($currentHost)
-      : m.layout_daemonStatus_localConnection_label(),
+    $currentHost && !$currentHost.isLocal ? formatConnectionLabel($currentHost) : m.bench_local(),
   );
 
   const storageKey = $derived($principal ? 'bench.sections:' + $principal.principal.id : null);
@@ -130,7 +125,7 @@
       store.dispatch(
         setBenchSections(
           saved && Array.isArray(saved.sections) && saved.memberships
-            ? expireWorkspaceSnoozes(saved, Date.now())
+            ? saved
             : initialBenchSectionsState,
         ),
       );
@@ -155,18 +150,6 @@
     return () => window.removeEventListener('storage', sync);
   });
 
-  $effect(() => {
-    const key = $scope;
-    if (!active || !key || key !== $triage.scope) return;
-    const next = Math.min(...Object.values($triage.records).filter((at) => at > 0));
-    if (!Number.isFinite(next)) return;
-    const timer = setTimeout(
-      () => store.dispatch(setBenchInboxTriage(key, readInboxTriage(key))),
-      Math.min(3600000, Math.max(0, next - Date.now())),
-    );
-    return () => clearTimeout(timer);
-  });
-
   const {
     rows: remote,
     markRead: markRemoteRead,
@@ -177,7 +160,7 @@
   let navigation = $state<BenchNavigation>();
   let voiceHost = $state<HTMLDivElement>();
 
-  let destination = $state<'assistant' | 'inbox' | 'later' | null>(null);
+  let destination = $state<'assistant' | 'inbox' | null>(null);
   let pending = $state<symbol | null>(null);
   let failed = $state('');
 
@@ -229,8 +212,7 @@
 
   const inboxCount = $derived(
     $inbox.reduce(
-      (total, item) =>
-        total + item.events.filter((event) => !event.snoozed && event.kind !== 'update').length,
+      (total, item) => total + item.events.filter((event) => event.kind !== 'update').length,
       remoteItems.filter((item) => !item.update).length,
     ),
   );
@@ -308,10 +290,6 @@
     title?: string,
   ) {
     const key = benchMembershipKey(connection || $connectionId, wsId);
-    if (action === 'snooze') {
-      changeSections(toggleWorkspaceSnooze($personal, key, Date.now()));
-      return;
-    }
     if (action === 'follow' || action === 'mute') {
       const field = action === 'follow' ? 'following' : 'muted';
       changeSections(toggleBenchPreference($personal, field, [key]));
@@ -471,7 +449,6 @@
       {view}
       onAssistant={$collaboratorOnly ? undefined : () => selectDestination('assistant')}
       onInbox={() => selectDestination('inbox')}
-      onLater={() => selectDestination('later')}
       {inboxCount}
       onWorkspace={openWorkspace}
       onWorkspaceAction={editWorkspace}
@@ -501,10 +478,9 @@
     <div class="min-w-0 flex-1 py-2 pr-2" class:pl-2={frameHosted}>
       <HomeAssistantPanels><ChiefCard /></HomeAssistantPanels>
     </div>
-  {:else if view === 'inbox' || view === 'later'}
+  {:else if view === 'inbox'}
     {#key view}
       <BenchInbox
-        later={view === 'later'}
         {remoteItems}
         {markRemoteRead}
         onMute={(workspaceId, connection = $connectionId) =>

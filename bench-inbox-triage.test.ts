@@ -19,20 +19,10 @@ it('undoes Done without changing other items or another scope', () => {
   expect(readInboxTriage('test')).toEqual({ b: 0 });
 });
 
-it('restores the original snooze deadline and respects later changes', () => {
-  const until = Date.now() + 3600000;
-  const undo = changeInboxTriage('test', 'a', until);
-  const restore = changeInboxTriage('test', 'a', null);
-  undo('test');
-  expect(readInboxTriage('test')).toEqual({});
-  restore('test');
-  expect(readInboxTriage('test')).toEqual({ a: until });
-  changeInboxTriage('test', 'a', 0);
-  undo('test');
-  expect(readInboxTriage('test')).toEqual({ a: 0 });
-});
-
-it('can undo a snooze', () => {
-  changeInboxTriage('test', 'a', Date.now() + 3600000)('test');
-  expect(readInboxTriage('test')).toEqual({});
+it('keeps Done but ignores old snooze deadlines', () => {
+  safeLocalStorage.setItem(
+    'bench-inbox:test',
+    JSON.stringify({ done: 0, pending: Date.now() + 3600000 }),
+  );
+  expect(readInboxTriage('test')).toEqual({ done: 0 });
 });

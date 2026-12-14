@@ -11,10 +11,8 @@
     faCircleCheck,
     faCircleExclamation,
     faCircleQuestion,
-    faClock,
     faCommentDots,
     faEnvelope,
-    faRotateLeft,
     faShieldHalved,
   } from '@fortawesome/free-solid-svg-icons';
   import {
@@ -22,7 +20,6 @@
     notify,
     Button,
     formatCompactRelativeTime,
-    formatTime,
   } from '$features/desktop-views/sdk/ui';
   import { m } from '$shared/paraglide/messages.js';
   import { type Workspace } from '$features/desktop-views/sdk/contracts';
@@ -43,14 +40,12 @@
   type InboxFilter = 'all' | 'needs_me' | 'unread';
 
   let {
-    later = false,
     remoteItems,
     markRemoteRead,
     onMute,
     openRemote,
     onOpenConversation,
   }: {
-    later?: boolean;
     remoteItems: BenchRemoteInboxItem[];
     markRemoteRead: (connection: string, workspaceId: string) => void;
     onMute: (workspaceId: string, connection?: string) => void;
@@ -92,10 +87,10 @@
     }
   }
 
-  function triage(id: string, until: number | null) {
+  function triage(id: string) {
     if (!$scope) return;
     if (selectedId === id) selection = null;
-    const undo = changeInboxTriage($scope, id, until);
+    const undo = changeInboxTriage($scope, id, 0);
     notify.undoable(m.bench_inbox_changed(), {
       undoLabel: m.bench_section_undo(),
       onUndo: () => undo(selectHomePersistenceScope.select(store.state)),
@@ -214,30 +209,27 @@
       .flatMap<LocalInboxRow>((item) =>
         item.events.map((event) => ({ ...event, workspace: item.workspace })),
       )
-      .filter((event) => event.snoozed === later)
       .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)),
   );
 
-  const visibleRemote = $derived(later ? [] : remoteItems);
-
   const counts = $derived({
-    all: allLocal.length + visibleRemote.length,
+    all: allLocal.length + remoteItems.length,
     needs_me:
       allLocal.filter((e) => isNeedsMe(e.kind)).length +
-      visibleRemote.filter((e) => isNeedsMe(e.kind)).length,
+      remoteItems.filter((e) => isNeedsMe(e.kind)).length,
     unread:
       allLocal.filter((e) => e.kind === 'unread').length +
-      visibleRemote.filter((e) => e.kind === 'unread').length,
+      remoteItems.filter((e) => e.kind === 'unread').length,
   });
 
   function matchesFilter(kind: BenchInboxKind): boolean {
-    if (later || filter === 'all') return true;
+    if (filter === 'all') return true;
     if (filter === 'needs_me') return isNeedsMe(kind);
     return kind === 'unread';
   }
 
   const filteredLocal = $derived(allLocal.filter((event) => matchesFilter(event.kind)));
-  const filteredRemote = $derived(visibleRemote.filter((item) => matchesFilter(item.kind)));
+  const filteredRemote = $derived(remoteItems.filter((item) => matchesFilter(item.kind)));
 
   const selected = $derived(allLocal.find((item) => item.id === selectedId));
   // Viewing a reply clears its unread event while the conversation is still open.
@@ -252,16 +244,6 @@
   });
 
   const sections = $derived.by(() => {
-    if (later) {
-      return [
-        {
-          id: 'later',
-          label: m.bench_later(),
-          local: filteredLocal,
-          remote: [] as BenchRemoteInboxItem[],
-        },
-      ];
-    }
     if (filter === 'needs_me') {
       return [
         {
@@ -327,12 +309,9 @@
       event.preventDefault();
       const next = orderedLocal[Math.max(0, currentIndex === -1 ? 0 : currentIndex - 1)];
       if (next) void selectLocal(next);
-    } else if (event.key === 'e' && selected && selected.kind !== 'approval' && !later) {
+    } else if (event.key === 'e' && selected && selected.kind !== 'approval') {
       event.preventDefault();
-      triage(selected.id, 0);
-    } else if (event.key === 'h' && selected) {
-      event.preventDefault();
-      triage(selected.id, later ? null : Date.now() + 3_600_000);
+      triage(selected.id);
     }
   }
 </script>
@@ -354,7 +333,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class="flex h-full min-h-0 min-w-0 flex-1 bg-background"
-  aria-label={later ? m.bench_later() : m.bench_inbox()}
+  aria-label={m.bench_inbox()}
   data-bench-inbox
   onkeydown={handleListKeydown}
 >
@@ -370,7 +349,7 @@
     >
       <div class="flex items-center gap-2">
         <h1 class="type-body font-semibold text-foreground">
-          {later ? m.bench_later() : m.bench_inbox()}
+          {m.bench_inbox()}
         </h1>
         {#if counts.all > 0}
           <span
@@ -380,25 +359,23 @@
           </span>
         {/if}
       </div>
-      {#if !later}
-        <div class="flex items-center gap-1" role="tablist" aria-label={m.bench_inbox()}>
-          {#each [{ id: 'all' as const, label: m.home_integrations_all(), count: counts.all }, { id: 'needs_me' as const, label: m.bench_needsMe(), count: counts.needs_me }, { id: 'unread' as const, label: m.home_filter_unread(), count: counts.unread }] as tab (tab.id)}
-            <Button
-              variant={filter === tab.id ? 'secondary' : 'ghost'}
-              size="sm"
-              role="tab"
-              aria-selected={filter === tab.id}
-              class="h-7 gap-1.5 px-2.5 text-xs"
-              onclick={() => (filter = tab.id)}
-            >
-              <span>{tab.label}</span>
-              {#if tab.count > 0}
-                <span class="tabular-nums text-muted-foreground">{tab.count}</span>
-              {/if}
-            </Button>
-          {/each}
-        </div>
-      {/if}
+      <div class="flex items-center gap-1" role="tablist" aria-label={m.bench_inbox()}>
+        {#each [{ id: 'all' as const, label: m.home_integrations_all(), count: counts.all }, { id: 'needs_me' as const, label: m.bench_needsMe(), count: counts.needs_me }, { id: 'unread' as const, label: m.home_filter_unread(), count: counts.unread }] as tab (tab.id)}
+          <Button
+            variant={filter === tab.id ? 'secondary' : 'ghost'}
+            size="sm"
+            role="tab"
+            aria-selected={filter === tab.id}
+            class="h-7 gap-1.5 px-2.5 text-xs"
+            onclick={() => (filter = tab.id)}
+          >
+            <span>{tab.label}</span>
+            {#if tab.count > 0}
+              <span class="tabular-nums text-muted-foreground">{tab.count}</span>
+            {/if}
+          </Button>
+        {/each}
+      </div>
     </header>
 
     <div class="min-h-0 flex-1 overflow-y-auto">
@@ -513,9 +490,7 @@
                         <span
                           class="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground group-hover:opacity-0 group-focus-within:opacity-0"
                         >
-                          {later && item.snoozedUntil
-                            ? formatTime(item.snoozedUntil)
-                            : formatCompactRelativeTime(item.timestamp)}
+                          {formatCompactRelativeTime(item.timestamp)}
                         </span>
                       {/if}
                     </span>
@@ -571,28 +546,18 @@
                     >
                       <Fa icon={faCheck} size="xs" />
                     </Button>
-                  {:else if item.kind !== 'approval' && !later}
+                  {:else if item.kind !== 'approval'}
                     <Button
                       variant="ghost"
                       size="icon-compact"
                       disabled={!$scope}
                       aria-label={m.bench_inbox_done()}
                       title={m.bench_inbox_done()}
-                      onclick={() => triage(item.id, 0)}
+                      onclick={() => triage(item.id)}
                     >
                       <Fa icon={faCheck} size="xs" />
                     </Button>
                   {/if}
-                  <Button
-                    variant="ghost"
-                    size="icon-compact"
-                    disabled={!$scope}
-                    aria-label={later ? m.bench_inbox_resume() : m.bench_inbox_snooze()}
-                    title={later ? m.bench_inbox_resume() : m.bench_inbox_snooze()}
-                    onclick={() => triage(item.id, later ? null : Date.now() + 3_600_000)}
-                  >
-                    <Fa icon={later ? faRotateLeft : faClock} size="xs" />
-                  </Button>
                   <Button
                     variant="ghost"
                     size="icon-compact"

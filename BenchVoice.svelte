@@ -52,9 +52,7 @@
     if (!workspace) return null;
     const tab = selectActiveTab.select(store.state, workspaceId);
     const host = selectCurrentConnection.select(store.state);
-    const machine = host?.isLocal
-      ? m.layout_daemonStatus_localConnection_label()
-      : host && formatConnectionLabel(host);
+    const machine = host?.isLocal ? m.bench_local() : host && formatConnectionLabel(host);
     const agent = tab?.agentId ? selectAgentSession.select(store.state, tab.agentId) : undefined;
     return {
       connectionId: selectCurrentConnectionId.select(store.state),

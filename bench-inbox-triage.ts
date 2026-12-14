@@ -8,10 +8,7 @@ export function readInboxTriage(scope: string): InboxTriage {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     return Object.fromEntries(
       Object.entries(value)
-        .filter(
-          ([, at]) =>
-            typeof at === 'number' && Number.isFinite(at) && (at === 0 || at > Date.now()),
-        )
+        .filter(([, at]) => at === 0)
         .slice(-2000),
     );
   } catch {
@@ -22,18 +19,17 @@ export function readInboxTriage(scope: string): InboxTriage {
 export function changeInboxTriage(
   scope: string,
   id: string,
-  until: number | null,
+  value: 0 | null,
 ): (currentScope: string | null) => void {
   const records = readInboxTriage(scope);
-  const previous = records[id] ?? null;
-  if (until === null) delete records[id];
-  else records[id] = until;
+  const previous = records[id] === 0 ? 0 : null;
+  if (value === null) delete records[id];
+  else records[id] = value;
   const bounded = Object.fromEntries(Object.entries(records).slice(-2000));
   safeLocalStorage.setItem(`bench-inbox:${scope}`, JSON.stringify(bounded));
   store.dispatch(setBenchInboxTriage(scope, bounded));
   return (currentScope) => {
-    if (scope !== currentScope || (readInboxTriage(scope)[id] ?? null) !== until) return;
-    if (previous && previous <= Date.now()) return;
+    if (scope !== currentScope || (readInboxTriage(scope)[id] ?? null) !== value) return;
     changeInboxTriage(scope, id, previous);
   };
 }

@@ -16,7 +16,6 @@
     benchCollapsedPreference,
     benchGroupByRepoPreference,
     benchSidebarWidthPreference,
-    expireWorkspaceSnoozes,
     createBenchListGuard,
     createBenchOrder,
   } from '$features/desktop-views/sdk/preferences';
@@ -26,7 +25,6 @@
     faBell,
     faBellSlash,
     faChevronRight,
-    faClock,
     faEllipsis,
     faGlobe,
     faLayerGroup,
@@ -119,7 +117,7 @@
       const saved = key ? safeLocalStorage.getJSON<BenchSectionsState>(key) : null;
       const loaded =
         saved && Array.isArray(saved.sections) && saved.memberships
-          ? expireWorkspaceSnoozes(saved, Date.now())
+          ? saved
           : initialBenchSectionsState;
       personal = loaded;
     }
@@ -380,12 +378,10 @@
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const membership = benchMembershipKey(row.connection, row.id);
 
-    const until = personal.snoozedUntil?.[membership];
     const items: Extract<FrameBenchAction, { type: 'openWorkspaceMenu' }>['items'] = [
       { id: 'rename', label: m.chat_toolClassifier_rename_label() },
       { id: 'follow', label: m.bench_follow(), checked: !!personal.following?.[membership] },
       { id: 'mute', label: m.bench_mute(), checked: row.muted },
-      { id: 'snooze', label: until ? m.bench_inbox_resume() : m.bench_inbox_snooze() },
       { id: 'sep-labels', label: '', separator: true },
       ...benchLabelItems(labels, row.label).slice(0, 2002),
     ];
@@ -486,14 +482,10 @@
                 class="h-7 w-full text-xs text-muted-foreground"
                 aria-label={m.home_assistant() + ' · ' + m.devConsole_links_machine_label()}
               >
-                <span class="truncate"
-                  >{assistantHost?.label ?? m.layout_daemonStatus_localConnection_label()}</span
-                >
+                <span class="truncate">{assistantHost?.label ?? m.bench_local()}</span>
               </Select.Trigger>
               <Select.Content portal>
-                <Select.Item value="local" label={m.layout_daemonStatus_localConnection_label()}
-                  >{m.layout_daemonStatus_localConnection_label()}</Select.Item
-                >
+                <Select.Item value="local" label={m.bench_local()}>{m.bench_local()}</Select.Item>
                 {#each assistantHosts as host (host.id)}
                   <Select.Item value={host.id} label={host.label}>{host.label}</Select.Item>
                 {/each}
@@ -513,20 +505,11 @@
       <Fa icon={faBell} size="sm" />{m.bench_inbox()}
       {#if snapshot.inboxCount}<span class="ml-auto tabular-nums">{snapshot.inboxCount}</span>{/if}
     </Button>
-    <Button
-      variant={snapshot.view === 'later' ? 'secondary' : 'ghost'}
-      size="sm"
-      class="justify-start gap-2"
-      aria-current={snapshot.view === 'later' ? 'page' : undefined}
-      onclick={() => onAction({ type: 'setView', view: 'later' })}
-    >
-      <Fa icon={faClock} size="sm" />{m.bench_later()}
-    </Button>
   </div>
 
   {#if snapshot.health === 'down'}
     <p role="status" class="text-ui px-2 text-muted-foreground">
-      {snapshot.hostLabel || m.layout_daemonStatus_localConnection_label()} · {m.devConsole_disconnected_label()}
+      {snapshot.hostLabel || m.bench_local()} · {m.devConsole_disconnected_label()}
     </p>
   {/if}
   {#if snapshot.unavailable.length}
@@ -596,7 +579,6 @@
             row.connection === snapshot.shownConnectionId &&
             row.id === snapshot.workspaceId}
           {@const membership = benchMembershipKey(row.connection, row.id)}
-          {@const until = personal.snoozedUntil?.[membership]}
           {@const state = resolveWorkspaceStatusState(row.status, row.waiting)}
           {@const status = getWorkspaceStatusPresentation(state)}
           <div
@@ -628,7 +610,7 @@
               <span
                 class="min-w-0 truncate"
                 class:font-semibold={row.waiting}
-                class:opacity-60={row.muted || !!until}
+                class:opacity-60={row.muted}
               >
                 {row.title}
                 {#if row.matchAgent}
@@ -649,14 +631,6 @@
                     : 'ml-auto'}"
                 >
                   <Fa icon={faBellSlash} size="xs" />
-                </span>
-              {:else if until}
-                <span
-                  class="shrink-0 text-muted-foreground {snapshot.multiMachine && row.host
-                    ? ''
-                    : 'ml-auto'}"
-                >
-                  <Fa icon={faClock} size="xs" />
                 </span>
               {:else}
                 <span

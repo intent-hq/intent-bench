@@ -67,9 +67,7 @@ export function remoteBenchRows(
             .then((rows) => {
               if (!live || reads.get(host.id) !== read) return;
               if (failures.delete(host.id)) unavailable.set([...failures.values()]);
-              const label = host.isLocal
-                ? m.layout_daemonStatus_localConnection_label()
-                : formatConnectionLabel(host);
+              const label = host.isLocal ? m.bench_local() : formatConnectionLabel(host);
               groups.set(
                 host.id,
                 rows.map((row) => ({
@@ -87,12 +85,7 @@ export function remoteBenchRows(
               reads.delete(host.id);
               if (!live) return;
               groups.delete(host.id);
-              failures.set(
-                host.id,
-                host.isLocal
-                  ? m.layout_daemonStatus_localConnection_label()
-                  : formatConnectionLabel(host),
-              );
+              failures.set(host.id, host.isLocal ? m.bench_local() : formatConnectionLabel(host));
               unavailable.set([...failures.values()]);
               set(hosts.flatMap((h) => groups.get(h.id) ?? []));
             })

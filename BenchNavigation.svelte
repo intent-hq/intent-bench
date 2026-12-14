@@ -21,8 +21,6 @@
     benchSidebarWidthPreference,
     clampBenchSidebarWidth,
     toggleBenchPreference,
-    toggleWorkspaceSnooze,
-    expireWorkspaceSnoozes,
     benchActivity,
     benchMembershipKey,
     setBenchSections,
@@ -67,7 +65,6 @@
     faLayerGroup,
     faBell,
     faBellSlash,
-    faClock,
     faThumbtack,
     faGlobe,
     faMagnifyingGlass,
@@ -99,7 +96,6 @@
     workspaceId,
     view,
     onInbox,
-    onLater,
     inboxCount,
     onAssistant,
     onWorkspace,
@@ -111,9 +107,8 @@
     unavailable: string[];
     reconnect: () => void;
     workspaceId: string;
-    view: 'loading' | 'assistant' | 'workspace' | 'inbox' | 'later';
+    view: 'loading' | 'assistant' | 'workspace' | 'inbox';
     onInbox: () => void;
-    onLater: () => void;
     inboxCount: number;
     onAssistant?: () => void;
     onWorkspaceAction: (connection: string, id: string, action: string, title?: string) => void;
@@ -256,9 +251,7 @@
       });
     }
   });
-  const localSearchName = $derived(
-    !currentLabel ? m.layout_daemonStatus_localConnection_label() : '',
-  );
+  const localSearchName = $derived(!currentLabel ? m.bench_local() : '');
   const principal = selectPrincipalSnapshot();
   const storageKey = $derived($principal ? 'bench.sections:' + $principal.principal.id : null);
   $effect(() => {
@@ -280,26 +273,6 @@
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   });
-  $effect(() => {
-    if (!active || !storageKey) return;
-    const state = $personal;
-    const next = expireWorkspaceSnoozes(state, Date.now());
-    if (next !== state) {
-      store.dispatch(setBenchSections(next));
-      return;
-    }
-    const until = Math.min(...Object.values(state.snoozedUntil ?? {}));
-    if (!Number.isFinite(until)) return;
-    let timer: ReturnType<typeof setTimeout>;
-    function schedule() {
-      const remaining = until - Date.now();
-      if (remaining > 0) timer = setTimeout(schedule, Math.min(3600000, remaining));
-      else if ($personal === state)
-        store.dispatch(setBenchSections(expireWorkspaceSnoozes(state, Date.now())));
-    }
-    schedule();
-    return () => clearTimeout(timer);
-  });
   function saveSections(value: BenchSectionsState) {
     if (storageKey) safeLocalStorage.setJSON(storageKey, value);
     store.dispatch(setBenchSections(value));
@@ -317,10 +290,6 @@
   }
   function handleRowAction(connection: string, workspace: string, section: string) {
     const key = benchMembershipKey(connection || $connectionId, workspace);
-    if (section === 'snooze') {
-      changeSections(toggleWorkspaceSnooze($personal, key, Date.now()));
-      return;
-    }
     if (section === 'follow' || section === 'mute') {
       const field = section === 'follow' ? 'following' : 'muted';
       changeSections(toggleBenchPreference($personal, field, [key]));
@@ -634,20 +603,11 @@
       <Fa icon={faBell} size="sm" />{m.bench_inbox()}
       {#if inboxCount}<span class="ml-auto tabular-nums">{inboxCount}</span>{/if}
     </Button>
-    <Button
-      variant={view === 'later' ? 'secondary' : 'ghost'}
-      size="sm"
-      class="justify-start gap-2"
-      aria-current={view === 'later' ? 'page' : undefined}
-      onclick={onLater}
-    >
-      <Fa icon={faClock} size="sm" />{m.bench_later()}
-    </Button>
   </div>
   {#if openError}<p role="alert" class="text-destructive text-ui px-2">{openError}</p>{/if}
   {#if $health === 'down'}
     <p role="status" class="px-2 text-ui text-muted-foreground">
-      {currentLabel || m.layout_daemonStatus_localConnection_label()} · {m.devConsole_disconnected_label()}
+      {currentLabel || m.bench_local()} · {m.devConsole_disconnected_label()}
     </p>
   {/if}
   {#if unavailable.length}
@@ -713,7 +673,6 @@
           {@const status = resolveWorkspaceStatusState(row.status, row.waiting)}
           {@const selected = !row.connection && view === 'workspace' && row.id === workspaceId}
           {@const membership = benchMembershipKey(row.connection || $connectionId, row.id)}
-          {@const until = $personal.snoozedUntil?.[membership]}
           <div
             use:labelDrop={section}
             class:bg-accent={drag.target === section.key}
@@ -749,14 +708,7 @@
                   title={row.matchAgent.name}>{row.matchAgent.name}</span
                 >
               {/if}
-              {#if until}
-                <span
-                  title={m.bench_inbox_snooze() + ' · ' + new Date(until).toLocaleTimeString()}
-                  class="text-muted-foreground"
-                >
-                  <Fa icon={faClock} size="xs" />
-                </span>
-              {:else if row.muted}
+              {#if row.muted}
                 <span title={m.bench_mute()} class="text-muted-foreground"
                   ><Fa icon={faBellSlash} size="xs" /></span
                 >
@@ -793,11 +745,6 @@
                       kind: 'checkbox',
                       label: m.bench_mute(),
                       checked: row.muted,
-                    },
-                    {
-                      id: 'snooze',
-                      kind: 'action',
-                      label: until ? m.bench_inbox_resume() : m.bench_inbox_snooze(),
                     },
                     ...benchLabelItems(labels, row.label).map((item) =>
                       'checked' in item

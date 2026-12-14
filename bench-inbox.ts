@@ -43,8 +43,6 @@ export interface BenchInboxEvent {
   timestamp?: number;
   repository?: string;
   label?: string | null;
-  snoozed: boolean;
-  snoozedUntil?: number;
 }
 
 export interface BenchRemoteInboxItem {
@@ -169,7 +167,7 @@ export const selectBenchInbox = store.createSelector((state) => {
       const activity = benchActivity(state.benchSections, membershipKey, true);
 
       const coveredAgentIds = new Set<string>();
-      const rawEvents: Omit<BenchInboxEvent, 'snoozed' | 'snoozedUntil'>[] = [];
+      const rawEvents: BenchInboxEvent[] = [];
 
       for (const approval of approvals) {
         coveredAgentIds.add(approval.sessionId);
@@ -309,16 +307,7 @@ export const selectBenchInbox = store.createSelector((state) => {
 
       return {
         workspace,
-        events: rawEvents
-          .filter((event) => event.kind === 'approval' || records[event.id] !== 0)
-          .map((event) => {
-            const snoozedUntil = (records[event.id] ?? 0) > 0 ? records[event.id] : undefined;
-            return {
-              ...event,
-              snoozed: snoozedUntil !== undefined,
-              snoozedUntil,
-            };
-          }),
+        events: rawEvents.filter((event) => event.kind === 'approval' || records[event.id] !== 0),
       };
     });
 });
