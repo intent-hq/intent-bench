@@ -23,11 +23,13 @@ if args.release_number is not None:
 
 out = root / "dist"
 out.mkdir(exist_ok=True)
-with ZipFile(out / "intent-view.zip", "w") as bundle:
+temp = out / "intent-view.zip.tmp"
+with ZipFile(temp, "w") as bundle:
     for name in ("intent-view.json", "shell.js", "shell.css"):
         entry = ZipInfo(name)
         entry.compress_type = ZIP_DEFLATED
         entry.external_attr = 0o100644 << 16
         data = (json.dumps(manifest, indent=2) + "\n").encode() if name == "intent-view.json" else ((out if name.startswith("shell.") else source) / name).read_bytes()
         bundle.writestr(entry, data)
+temp.replace(out / "intent-view.zip")
 print(out / "intent-view.zip")

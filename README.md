@@ -42,3 +42,10 @@ styles remain host-owned. `scripts/shell-theme.css` records the utility token
 mapping used by this package. Keep it aligned with the shell API contract.
 
 No publish or installation step is part of the local build.
+
+### Live development
+
+Run `pnpm dev` and choose **Install from local directory** in Intent Labs.
+Select `dist` after the first build. Remove a GitHub installation of Bench
+first. Only approve a folder you control. Every future build has full app
+access. Saving source files rebuilds the archive and refreshes the view.
