@@ -103,7 +103,7 @@
     inboxCount,
     onAssistant,
     onWorkspace,
-    onLabel,
+    onWorkspaceAction,
     onRemoteStart,
   }: {
     active: boolean;
@@ -116,7 +116,7 @@
     onLater: () => void;
     inboxCount: number;
     onAssistant?: () => void;
-    onLabel: (connection: string, id: string, action: string) => void;
+    onWorkspaceAction: (connection: string, id: string, action: string, title?: string) => void;
     onRemoteStart: () => () => void;
     onWorkspace: (id: string, agent?: string) => void;
   } = $props();
@@ -326,7 +326,7 @@
       changeSections(toggleBenchPreference($personal, field, [key]));
       return;
     }
-    onLabel(connection, workspace, section);
+    onWorkspaceAction(connection, workspace, section);
   }
   let grouped = $state(benchGroupByRepoPreference.read() ?? false);
   let collapsed = $state<string[]>(benchCollapsedPreference.read() ?? []);
@@ -339,7 +339,7 @@
   const interaction = createListInteraction();
   const { holdList } = interaction;
   const drag = createBenchLabelDrag((row, label) =>
-    onLabel(row.connection, row.id, label === null ? 'label-clear' : 'label:' + label),
+    onWorkspaceAction(row.connection, row.id, label === null ? 'label-clear' : 'label:' + label),
   );
   const { labelDrop, groups } = drag;
   const { groupDrop } = groups;
@@ -778,6 +778,11 @@
                   ariaLabel={m.home_workspaceLabel_menu_label()}
                   actions={[
                     {
+                      id: 'rename',
+                      kind: 'action',
+                      label: m.chat_toolClassifier_rename_label(),
+                    },
+                    {
                       id: 'follow',
                       kind: 'checkbox',
                       label: m.bench_follow(),
@@ -801,7 +806,9 @@
                     ),
                   ]}
                   onAction={(action) => {
-                    handleRowAction(row.connection, row.id, action);
+                    if (action === 'rename')
+                      onWorkspaceAction(row.connection, row.id, action, row.title);
+                    else handleRowAction(row.connection, row.id, action);
                   }}
                 >
                   {#snippet trigger({ props })}

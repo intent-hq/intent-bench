@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-  import { conversationPanelId } from '$features/desktop-views/sdk/workspace';
+  import { conversationPanelId, renameWorkspaceTitle } from '$features/desktop-views/sdk/workspace';
   import { ChiefCard, HomeAssistantPanels } from '$features/desktop-views/sdk/assistant';
   import { setContext, untrack, type Snippet } from 'svelte';
   import {
@@ -34,6 +34,8 @@
   import {
     benchReportRequested,
     benchLabelRequested,
+    benchRenameRequested,
+    selectWorkspaceById,
     selectCanUseWorkspaceBrowser,
     selectIsCollaboratorOnlyClient,
     selectIsWorkspaceCollaborator,
@@ -250,10 +252,33 @@
     });
   }
 
-  async function changeLabel(connection: string, workspaceId: string, action: string) {
+  async function editWorkspace(
+    connection: string,
+    workspaceId: string,
+    action: string,
+    currentTitle?: string,
+  ) {
     const owner = storageKey;
     const source = $connectionId;
     if (!owner || !source) return;
+    if (action === 'rename') {
+      const title = (
+        await prompt({
+          title: m.chat_toolClassifier_renameWorkspace_label(),
+          field: { required: true, initialValue: currentTitle ?? '' },
+        })
+      )?.trim();
+      if (!title || title === currentTitle || owner !== storageKey || source !== $connectionId)
+        return;
+      if (!connection || connection === source) {
+        const workspace = selectWorkspaceById.select(store.state, workspaceId);
+        if (!workspace) return notify.error(m.workspace_client_updateFailed_error());
+        await renameWorkspaceTitle(workspace, title);
+        return;
+      }
+      store.dispatch(benchRenameRequested(connection, workspaceId, title, source));
+      return;
+    }
     let label: string | null;
     if (action === 'label-clear') label = null;
     else if (action === 'label-new') {
@@ -276,7 +301,12 @@
     store.dispatch(benchLabelRequested(connection, workspaceId, label));
   }
 
-  function handleWorkspaceMenuAction(connection: string, wsId: string, action: string) {
+  function handleWorkspaceMenuAction(
+    connection: string,
+    wsId: string,
+    action: string,
+    title?: string,
+  ) {
     const key = benchMembershipKey(connection || $connectionId, wsId);
     if (action === 'snooze') {
       changeSections(toggleWorkspaceSnooze($personal, key, Date.now()));
@@ -287,7 +317,7 @@
       changeSections(toggleBenchPreference($personal, field, [key]));
       return;
     }
-    void changeLabel(connection, wsId, action);
+    void editWorkspace(connection, wsId, action, title);
   }
 
   async function openRemoteRow(connection: string, wsId: string, hostLabel: string) {
@@ -393,7 +423,12 @@
           store.dispatch(togglePinWorkspace(command.workspaceId));
           break;
         case 'workspaceMenuAction':
-          handleWorkspaceMenuAction(command.connection, command.workspaceId, command.action);
+          handleWorkspaceMenuAction(
+            command.connection,
+            command.workspaceId,
+            command.action,
+            command.title,
+          );
           break;
       }
     });
@@ -439,7 +474,7 @@
       onLater={() => selectDestination('later')}
       {inboxCount}
       onWorkspace={openWorkspace}
-      onLabel={changeLabel}
+      onWorkspaceAction={editWorkspace}
       onRemoteStart={beginSwitch}
     />
   {:else if frameHosted && active && !$collaboratorOnly}

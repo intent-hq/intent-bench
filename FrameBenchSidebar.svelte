@@ -382,6 +382,7 @@
 
     const until = personal.snoozedUntil?.[membership];
     const items: Extract<FrameBenchAction, { type: 'openWorkspaceMenu' }>['items'] = [
+      { id: 'rename', label: m.chat_toolClassifier_rename_label() },
       { id: 'follow', label: m.bench_follow(), checked: !!personal.following?.[membership] },
       { id: 'mute', label: m.bench_mute(), checked: row.muted },
       { id: 'snooze', label: until ? m.bench_inbox_resume() : m.bench_inbox_snooze() },
@@ -390,6 +391,7 @@
     ];
     onAction({
       type: 'openWorkspaceMenu',
+      title: row.title,
       connection: row.connection,
       workspaceId: row.id,
       x: rect.right,
