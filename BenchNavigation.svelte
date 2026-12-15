@@ -11,6 +11,7 @@
     resolveWorkspaceStatusState,
   } from '$features/desktop-views/sdk/icons';
   import { createListInteraction } from './bench-list-interaction.svelte';
+  import BenchMachineIcon from './BenchMachineIcon.svelte';
   import { benchLabelItems } from './bench-labels';
   import {
     createBenchLabelDrag,
@@ -46,6 +47,7 @@
     isPinnedWorkspaceLabel,
     openConnectionRequested,
     selectCurrentConnection,
+    selectBackendConnections,
   } from '$features/desktop-views/sdk/state';
   import {
     ActionMenu,
@@ -77,6 +79,11 @@
   import BenchVoice from './BenchVoice.svelte';
 
   const currentHost = selectCurrentConnection();
+  const connections = selectBackendConnections();
+  function deviceFor(connection: string) {
+    const record = connection ? $connections.find((c) => c.id === connection) : $currentHost;
+    return record && { deviceIcon: record.deviceIcon, detectedDeviceKind: record.detectedDeviceKind };
+  }
   const currentLabel = $derived(
     $currentHost && !$currentHost.isLocal ? formatConnectionLabel($currentHost) : '',
   );
@@ -647,7 +654,7 @@
                 >
               {/if}
               {#if row.host}
-                <span class="max-w-[38%] truncate text-xs text-muted-foreground">{row.host}</span>
+                <BenchMachineIcon label={row.host} device={deviceFor(row.connection)} />
               {/if}
               <span
                 class="inline-flex shrink-0"

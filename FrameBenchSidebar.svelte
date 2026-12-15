@@ -6,6 +6,7 @@
     resolveWorkspaceStatusState,
   } from '$features/desktop-views/sdk/icons';
   import { createListInteraction } from './bench-list-interaction.svelte';
+  import BenchMachineIcon, { type BenchDevice } from './BenchMachineIcon.svelte';
   import { benchLabelItems } from './bench-labels';
   import {
     createBenchLabelDrag,
@@ -531,11 +532,11 @@
                 {/if}
               </span>
               {#if snapshot.multiMachine && row.host}
-                <span
-                  class="ml-auto max-w-[36%] shrink-0 truncate text-xs font-normal text-muted-foreground"
-                >
-                  {row.host}
-                </span>
+                <BenchMachineIcon
+                  label={row.host}
+                  device={(row as { device?: BenchDevice }).device}
+                  class="ml-auto"
+                />
               {/if}
               {#if row.muted}
                 <span
