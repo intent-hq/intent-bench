@@ -1,3 +1,4 @@
+import { repositoryLabel } from './bench-search';
 import { isBenchDirectAgent } from './bench-direct-agent';
 import { WorkspaceStatus, benchRepository } from '$features/desktop-views/sdk/contracts';
 import {
@@ -39,7 +40,7 @@ export const selectBenchRows = store.createSelector((state) => {
         id,
         title,
         label: label ?? null,
-        repository: benchRepository(workspace),
+        repository: repositoryLabel(benchRepository(workspace), workspace.repositoryPath),
         directAgents: agents.map(({ id, name }) => ({ id, name })),
         agents: agents.map((agent) => agent.name),
         status: workspace,

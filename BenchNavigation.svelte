@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { matchWorkspace } from './bench-search';
   import { muteStorageKey, readPersonal, savePersonal } from './bench-personal';
   import {
     WorkspaceRepoLauncher,
@@ -302,7 +303,7 @@
   );
   const labels = $derived(collectCustomWorkspaceLabels(visibleRows.map((row) => row.label)));
   const sections = $derived.by(() => {
-    type Result = (typeof ordered)[number] & { matchAgent?: { id: string; name: string } };
+    type Result = (typeof ordered)[number] & { matchRepo?: string; matchAgent?: { id: string; name: string } };
     const groups = new Map<string, Result[]>();
     const labelDisplayNames = new Map<string, string>();
     groups.set('pinned', []);
@@ -314,17 +315,15 @@
     }
     for (const row of visibleRows) {
       const daemonLabel = row.label && !isPinnedWorkspaceLabel(row.label) ? row.label.trim() : '';
+      let matchRepo: string | undefined;
       let matchAgent: Result['matchAgent'];
       if (needle) {
         const matches = (name?: string | null) => name?.toLocaleLowerCase().includes(needle);
-        const workspaceMatch = [
-          row.title,
-          row.host,
-          row.repository,
-          daemonLabel,
-
+        const workspaceMatch = matchWorkspace(needle, row.repository, [
+          row.title, row.host, daemonLabel,
           ...(row.connection ? [] : [localSearchName, $currentHost?.hostname, $currentHost?.label]),
-        ].some(matches);
+        ]);
+        if (workspaceMatch === 'repository') matchRepo = row.repository;
         if (!workspaceMatch) {
           if (!row.agents.some(matches)) continue;
           if ('directAgents' in row) {
@@ -339,7 +338,7 @@
           ? 'label:' + daemonLabel.toLocaleLowerCase()
           : 'all';
       const list = groups.get(key) ?? [];
-      list.push(matchAgent ? { ...row, matchAgent } : row);
+      list.push(matchAgent || matchRepo ? { ...row, matchAgent, matchRepo } : row);
       groups.set(key, list);
     }
     return drag.groups
@@ -642,6 +641,9 @@
                 style:font-weight={row.waiting ? 700 : undefined}
                 >{row.title || m.layout_workspaceTabStrip_untitled_label()}</span
               >
+              {#if row.matchRepo}
+                <span class="max-w-[45%] truncate text-xs text-muted-foreground" title={row.matchRepo}>{row.matchRepo}</span>
+              {/if}
               {#if row.matchAgent}
                 <span
                   class="max-w-[40%] truncate text-xs text-muted-foreground"

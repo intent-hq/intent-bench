@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { matchWorkspace } from './bench-search';
   import {
     IntentNavigationIcon,
     WorkspaceStatusIcon,
@@ -265,7 +266,7 @@
 
   const labels = $derived(collectCustomWorkspaceLabels(visibleRows.map((row) => row.label)));
   const sections = $derived.by(() => {
-    type Result = (typeof ordered)[number] & { matchAgent?: { id: string; name: string } };
+    type Result = (typeof ordered)[number] & { matchRepo?: string; matchAgent?: { id: string; name: string } };
     const groups = new Map<string, Result[]>();
     const labelDisplayNames = new Map<string, string>();
     groups.set('pinned', []);
@@ -276,10 +277,14 @@
     }
     for (const row of visibleRows) {
       const daemonLabel = row.label && !isPinnedWorkspaceLabel(row.label) ? row.label.trim() : '';
+      let matchRepo: string | undefined;
       let matchAgent: Result['matchAgent'];
       if (needle) {
         const matches = (name?: string | null) => name?.toLocaleLowerCase().includes(needle);
-        const workspaceMatch = [row.title, row.host, row.repository, daemonLabel].some(matches);
+        const workspaceMatch = matchWorkspace(needle, row.repository, [
+          row.title, row.host, daemonLabel,
+        ]);
+        if (workspaceMatch === 'repository') matchRepo = row.repository;
         if (!workspaceMatch) {
           if (!row.agents.some(matches)) continue;
           if (row.directAgents) {
@@ -294,7 +299,7 @@
           ? 'label:' + daemonLabel.toLocaleLowerCase()
           : 'all';
       const list = groups.get(key) ?? [];
-      list.push(matchAgent ? { ...row, matchAgent } : row);
+      list.push(matchAgent || matchRepo ? { ...row, matchAgent, matchRepo } : row);
       groups.set(key, list);
     }
     return drag.groups
@@ -531,6 +536,9 @@
                   <span class="font-normal text-muted-foreground">· {row.matchAgent.name}</span>
                 {/if}
               </span>
+              {#if row.matchRepo}
+                <span class="max-w-[45%] truncate text-xs text-muted-foreground" title={row.matchRepo}>{row.matchRepo}</span>
+              {/if}
               {#if snapshot.multiMachine && row.host}
                 <BenchMachineIcon
                   label={row.host}
