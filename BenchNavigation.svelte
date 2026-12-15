@@ -61,7 +61,6 @@
   import {
     faEllipsis,
     faChevronRight,
-    faBell,
     faBellSlash,
     faThumbtack,
     faGlobe,
@@ -86,8 +85,6 @@
     remote,
     workspaceId,
     view,
-    onInbox,
-    inboxCount,
     onAssistant,
     onWorkspace,
     onWorkspaceAction,
@@ -97,8 +94,6 @@
     remote: RemoteRow[];
     workspaceId: string;
     view: 'loading' | 'assistant' | 'workspace' | 'inbox';
-    onInbox: () => void;
-    inboxCount: number;
     onAssistant?: () => void;
     onWorkspaceAction: (connection: string, id: string, action: string, title?: string) => void;
     onRemoteStart: () => () => void;
@@ -543,29 +538,17 @@
       </Button>
     {/if}
   {/snippet}
-  <div class="flex flex-col gap-0.5">
-    {#if onAssistant}
-      <Button
-        variant={view === 'assistant' ? 'secondary' : 'ghost'}
-        size="sm"
-        class="justify-start gap-2"
-        aria-current={view === 'assistant' ? 'page' : undefined}
-        onclick={onAssistant}
-      >
-        <Fa icon={faWandMagicSparkles} size="sm" />{m.home_assistant()}
-      </Button>
-    {/if}
+  {#if onAssistant}
     <Button
-      variant={view === 'inbox' ? 'secondary' : 'ghost'}
+      variant={view === 'assistant' ? 'secondary' : 'ghost'}
       size="sm"
       class="justify-start gap-2"
-      aria-current={view === 'inbox' ? 'page' : undefined}
-      onclick={onInbox}
+      aria-current={view === 'assistant' ? 'page' : undefined}
+      onclick={onAssistant}
     >
-      <Fa icon={faBell} size="sm" />{m.bench_inbox()}
-      {#if inboxCount}<span class="ml-auto tabular-nums">{inboxCount}</span>{/if}
+      <Fa icon={faWandMagicSparkles} size="sm" />{m.home_assistant()}
     </Button>
-  </div>
+  {/if}
   {#if openError}<p role="alert" class="text-destructive text-ui px-2">{openError}</p>{/if}
   <nav
     use:groupDrop={sections.map((section) => section.key)}

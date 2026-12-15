@@ -21,7 +21,6 @@
   import { onMount, tick } from 'svelte';
   import Fa from 'svelte-fa';
   import {
-    faBell,
     faBellSlash,
     faChevronRight,
     faEllipsis,
@@ -34,7 +33,7 @@
     faThumbtack,
     faWandMagicSparkles,
   } from '@fortawesome/free-solid-svg-icons';
-  import { Button, Input, Select, WINDOW_TITLEBAR_HEIGHT_PX } from '$features/desktop-views/sdk/ui';
+  import { Button, Input, WINDOW_TITLEBAR_HEIGHT_PX } from '$features/desktop-views/sdk/ui';
   import { muteStorageKey, readPersonal } from './bench-personal';
   import { clampBenchSidebarWidth } from '$shared/types/bench';
   import { m } from '$shared/paraglide/messages.js';
@@ -374,14 +373,6 @@
   }
 
   const isAssistant = $derived(snapshot.view !== 'workspace');
-  let assistantMachine = $state('local');
-  const assistantHosts = $derived(snapshot.assistantMachines ?? []);
-  const assistantHost = $derived(assistantHosts.find((host) => host.id === assistantMachine));
-
-  function openAssistant(connection = assistantHost?.id ?? 'local') {
-    assistantMachine = connection;
-    onAction({ type: 'openAssistant', connection });
-  }
 </script>
 
 <aside
@@ -430,49 +421,17 @@
     {/if}
   </div>
 
-  <div class="flex flex-col gap-0.5">
-    {#if !snapshot.collaboratorOnly}
-      <div class="flex min-w-0 items-center">
-        <Button
-          variant={snapshot.view === 'assistant' ? 'secondary' : 'ghost'}
-          size="sm"
-          class="min-w-0 flex-1 justify-start gap-2"
-          aria-current={snapshot.view === 'assistant' ? 'page' : undefined}
-          onclick={() => openAssistant()}
-        >
-          <Fa icon={faWandMagicSparkles} size="sm" />{m.home_assistant()}
-        </Button>
-        {#if assistantHosts.length}
-          <div class="relative min-w-0 max-w-[48%]">
-            <Select.Root value={assistantHost?.id ?? 'local'} onchange={(id) => openAssistant(id)}>
-              <Select.Trigger
-                class="h-7 w-full text-xs text-muted-foreground"
-                aria-label={m.home_assistant() + ' · ' + m.devConsole_links_machine_label()}
-              >
-                <span class="truncate">{assistantHost?.label ?? m.bench_local()}</span>
-              </Select.Trigger>
-              <Select.Content portal class="w-max min-w-(--bits-select-anchor-width)">
-                <Select.Item value="local" label={m.bench_local()}>{m.bench_local()}</Select.Item>
-                {#each assistantHosts as host (host.id)}
-                  <Select.Item value={host.id} label={host.label}>{host.label}</Select.Item>
-                {/each}
-              </Select.Content>
-            </Select.Root>
-          </div>
-        {/if}
-      </div>
-    {/if}
+  {#if !snapshot.collaboratorOnly}
     <Button
-      variant={snapshot.view === 'inbox' ? 'secondary' : 'ghost'}
+      variant={snapshot.view === 'assistant' ? 'secondary' : 'ghost'}
       size="sm"
       class="justify-start gap-2"
-      aria-current={snapshot.view === 'inbox' ? 'page' : undefined}
-      onclick={() => onAction({ type: 'setView', view: 'inbox' })}
+      aria-current={snapshot.view === 'assistant' ? 'page' : undefined}
+      onclick={() => onAction({ type: 'openAssistant', connection: 'local' })}
     >
-      <Fa icon={faBell} size="sm" />{m.bench_inbox()}
-      {#if snapshot.inboxCount}<span class="ml-auto tabular-nums">{snapshot.inboxCount}</span>{/if}
+      <Fa icon={faWandMagicSparkles} size="sm" />{m.home_assistant()}
     </Button>
-  </div>
+  {/if}
 
   <nav
     use:groupDrop={sections.map((section) => section.key)}

@@ -26,7 +26,6 @@ export function remoteBenchRows(
 ) {
   const unavailable = writable<string[]>([]);
   let retry: (() => void) | undefined;
-  let publish: (() => void) | undefined;
   const reads = new Map<string, Promise<Ref[]>>();
   let owner: string | null = null;
   let sourceId = '';
@@ -49,8 +48,7 @@ export function remoteBenchRows(
       // Connection status updates can arrive faster than workspace replies.
       // Keep the last successful rows for hosts still in this account.
       for (const id of groups.keys()) if (!hosts.some((host) => host.id === id)) groups.delete(id);
-      publish = () => set(hosts.flatMap((h) => groups.get(h.id) ?? []));
-      publish();
+      set(hosts.flatMap((h) => groups.get(h.id) ?? []));
       const pending = new Set<string>();
       function refresh(failedOnly = false) {
         for (const host of hosts) {
@@ -112,26 +110,11 @@ export function remoteBenchRows(
       return () => {
         live = false;
         retry = undefined;
-        publish = undefined;
         document.removeEventListener('visibilitychange', resume);
         window.removeEventListener('online', resume);
         clearInterval(timer);
       };
     },
   );
-  function markRead(connection: string, workspaceId: string) {
-    const group = groups.get(connection);
-    if (!group) return;
-    reads.delete(connection);
-    groups.set(
-      connection,
-      group.map((row) =>
-        row.id === workspaceId
-          ? { ...row, waiting: false, status: { ...row.status, attention: 'none' } }
-          : row,
-      ),
-    );
-    publish?.();
-  }
-  return { rows, unavailable, reconnect: () => retry?.(), markRead };
+  return { rows, unavailable, reconnect: () => retry?.() };
 }

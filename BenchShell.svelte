@@ -49,26 +49,22 @@
     selectPanelIds,
     createPanelTerminalRequested,
     openWorkspaceBrowser,
-    openConnectionRequested,
     store,
     selectBackendConnections,
     selectCurrentConnection,
     selectCurrentConnectionId,
   } from '$features/desktop-views/sdk/state';
   import BenchNavigation from './BenchNavigation.svelte';
-  import BenchInbox from './BenchInbox.svelte';
   import BenchVoice from './BenchVoice.svelte';
   import { selectHomePersistenceScope } from '$features/desktop-views/sdk/home';
   import {
-    setBenchInboxTriage,
     benchMembershipKey,
     initialBenchSectionsState,
     setBenchSections,
     type BenchSectionsState,
     toggleBenchPreference,
   } from '$features/desktop-views/sdk/preferences';
-  import { readInboxTriage } from './bench-inbox-triage';
-  import { selectBenchInbox, remoteInbox } from './bench-inbox';
+  import { remoteUnreadKeys } from './bench-remote-unread';
   import { selectBenchRows } from './bench-selectors';
   import { remoteBenchRows } from './bench-remote';
 
@@ -94,7 +90,6 @@
   const listReady = store.createSelector((state) =>
     selectWorkspaceListLoadedForBackend.select(state, state.connections.windowBackendId),
   )();
-  const inbox = selectBenchInbox();
   const scope = selectHomePersistenceScope();
   const personal = store.createSelector((state) => state.benchSections)();
   const principal = selectPrincipalSnapshot();
@@ -128,27 +123,14 @@
     return () => window.removeEventListener('storage', sync);
   });
 
-  $effect(() => {
-    const key = $scope;
-    if (!active || !key) return;
-    const refresh = () => store.dispatch(setBenchInboxTriage(key, readInboxTriage(key)));
-    refresh();
-    const sync = (event: StorageEvent) => {
-      if (event.key === 'bench-inbox:' + key) refresh();
-    };
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  });
-
-  const {
-    rows: remote,
-    markRead: markRemoteRead,
-  } = (sharedRemote ??= remoteBenchRows(selectBackendConnections(), connectionId, scope));
-  const remoteItems = $derived(active ? remoteInbox($remote, storageKey ? $personal : null) : []);
-  let navigation = $state<BenchNavigation>();
+  const { rows: remote } = (sharedRemote ??= remoteBenchRows(
+    selectBackendConnections(),
+    connectionId,
+    scope,
+  ));
   let voiceHost = $state<HTMLDivElement>();
 
-  let destination = $state<'assistant' | 'inbox' | null>(null);
+  let destination = $state<'assistant' | null>(null);
   let pending = $state<symbol | null>(null);
   let failed = $state('');
 
@@ -187,7 +169,7 @@
   const view = $derived<'loading' | BenchViewMode>(
     pending || ($pendingMachine && !destination)
       ? 'loading'
-      : (destination ?? (workspaceId ? 'workspace' : $collaboratorOnly ? 'inbox' : 'assistant')),
+      : (destination ?? (workspaceId || $collaboratorOnly ? 'workspace' : 'assistant')),
   );
 
   $effect(() => {
@@ -197,13 +179,6 @@
       destination = null;
     }
   });
-
-  const inboxCount = $derived(
-    $inbox.reduce(
-      (total, item) => total + item.events.filter((event) => event.kind !== 'update').length,
-      remoteItems.filter((item) => !item.update).length,
-    ),
-  );
 
   function saveSections(value: BenchSectionsState) {
     if (storageKey) savePersonal(storageKey, $personal, value);
@@ -286,19 +261,6 @@
     void editWorkspace(connection, wsId, action, title);
   }
 
-  async function openRemoteRow(connection: string, wsId: string, hostLabel: string) {
-    if (navigation) {
-      await navigation.openRemote(connection, wsId, hostLabel);
-      return;
-    }
-    const finish = beginSwitch();
-    try {
-      await store.dispatch(openConnectionRequested(connection, undefined, undefined, wsId));
-    } finally {
-      finish();
-    }
-  }
-
   const reportPayload = $derived.by<BenchRendererReport | null>(() => {
     // An empty list is authoritative only after this machine's first workspace load.
     if (!frameHosted || !active || !$listReady) return null;
@@ -330,10 +292,8 @@
       principalId: $principal?.principal.id ?? null,
       workspaceId,
       view: view === 'loading' ? 'workspace' : view,
-      inboxCount,
-      remoteUnreadKeys: remoteItems
-        .filter((item) => item.kind === 'unread')
-        .map(({ row }) => benchMembershipKey(row.connection, row.id)),
+      inboxCount: 0,
+      remoteUnreadKeys: active ? remoteUnreadKeys($remote, storageKey ? $personal : null) : [],
       collaboratorOnly: $collaboratorOnly,
       onboarding: $onboarding,
       health: $health,
@@ -361,7 +321,8 @@
           void openWorkspace(command.workspaceId, command.agentId);
           break;
         case 'setView':
-          selectDestination(command.view);
+          if (command.view === 'assistant') selectDestination('assistant');
+          else if (command.view === 'workspace') selectDestination(null);
           break;
         case 'newWorkspace':
           store.dispatch(setShowCreateModal(true));
@@ -431,14 +392,11 @@
 <div class="flex h-full min-w-0 bg-sidebar" data-bench>
   {#if !frameHosted && active}
     <BenchNavigation
-      bind:this={navigation}
       remote={$remote}
       {active}
       {workspaceId}
       {view}
       onAssistant={$collaboratorOnly ? undefined : () => selectDestination('assistant')}
-      onInbox={() => selectDestination('inbox')}
-      {inboxCount}
       onWorkspace={openWorkspace}
       onWorkspaceAction={editWorkspace}
       onRemoteStart={beginSwitch}
@@ -467,17 +425,6 @@
     <div class="min-w-0 flex-1 py-2 pr-2" class:pl-2={frameHosted}>
       <HomeAssistantPanels><ChiefCard /></HomeAssistantPanels>
     </div>
-  {:else if view === 'inbox'}
-    {#key view}
-      <BenchInbox
-        {remoteItems}
-        {markRemoteRead}
-        onMute={(workspaceId, connection = $connectionId) =>
-          handleWorkspaceMenuAction(connection, workspaceId, 'mute')}
-        onOpenConversation={openWorkspace}
-        openRemote={(row) => void openRemoteRow(row.connection, row.id, row.host)}
-      />
-    {/key}
   {/if}
 
   {#if children}

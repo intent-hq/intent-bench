@@ -8,15 +8,15 @@ translations, the store and the test runner.
 
 ## Ownership
 
-- `BenchShell.svelte` chooses Assistant, Inbox or the workspace. Only the active
+- `BenchShell.svelte` chooses the Assistant or the workspace. Only the active
   shell should consume navigation. Retained shells share remote polling.
 - `FrameBenchSidebar.svelte` runs in the native frame. `BenchNavigation.svelte`
   serves the in-renderer sidebar. Keep workspace actions consistent across both.
   The frame sends actions through the host, even when Settings is open.
-- `BenchInbox.svelte` owns previews and triage. Preserve unread status separately
-  from requests, failures and mute preferences.
-- Keep the Assistant host independent of workspace selection. Address a remote
-  workspace by connection and workspace ID and preserve the requested agent.
+- `bench-remote-unread.ts` marks remote unread rows. Keep unread status separate
+  from failures and mute preferences.
+- The Assistant always runs on the local machine, independent of workspace
+  selection. Address a remote workspace by connection and workspace ID and preserve the requested agent.
   Pinned stays first when groups move.
 
 Use the host's `$features/desktop-views/sdk` exports, generated messages and
