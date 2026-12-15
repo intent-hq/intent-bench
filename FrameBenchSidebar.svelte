@@ -14,7 +14,6 @@
     initialBenchSectionsState,
     type BenchSectionsState,
     benchCollapsedPreference,
-    benchGroupByRepoPreference,
     benchSidebarWidthPreference,
     createBenchListGuard,
     createBenchOrder,
@@ -27,7 +26,6 @@
     faChevronRight,
     faEllipsis,
     faGlobe,
-    faLayerGroup,
     faMagnifyingGlass,
     faMicrophone,
     faPlus,
@@ -67,7 +65,6 @@
   let workspaceList: HTMLElement;
   let sidebarElement: HTMLElement;
 
-  let grouped = $state(benchGroupByRepoPreference.read() ?? false);
   let collapsed = $state<string[]>(benchCollapsedPreference.read() ?? []);
   let personal = $state.raw<BenchSectionsState | null>(null);
   let sidebarWidth = $state(benchSidebarWidthPreference.read() ?? BENCH_SIDEBAR_DEFAULT_WIDTH);
@@ -91,15 +88,11 @@
         onAction({ type: 'setSidebarWidth', width: resolved });
       }
     });
-    const offGrouped = benchGroupByRepoPreference.subscribe((next) => {
-      grouped = next ?? false;
-    });
     const offCollapsed = benchCollapsedPreference.subscribe((next) => {
       collapsed = next ?? [];
     });
     return () => {
       offWidth();
-      offGrouped();
       offCollapsed();
       stopResize?.();
     };
@@ -138,11 +131,6 @@
   function toggleSection(key: string) {
     collapsed = collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key];
     benchCollapsedPreference.write(collapsed);
-  }
-
-  function toggleGrouped() {
-    grouped = !grouped;
-    benchGroupByRepoPreference.write(grouped);
   }
 
   function commitSidebarWidth(width: number) {
@@ -272,10 +260,7 @@
   );
   const { labelDrop, groups } = drag;
   const { groupDrop } = groups;
-  const guard = $derived.by(() => {
-    void grouped;
-    return createBenchListGuard();
-  });
+  const guard = createBenchListGuard();
   const visibleRows = $derived(guard(ordered, drag.active || (!needle && interaction.active)));
 
   const labels = $derived(collectCustomWorkspaceLabels(visibleRows.map((row) => row.label)));
@@ -307,9 +292,7 @@
         ? 'pinned'
         : daemonLabel
           ? 'label:' + daemonLabel.toLocaleLowerCase()
-          : grouped
-            ? 'repo:' + row.repository
-            : 'all';
+          : 'all';
       const list = groups.get(key) ?? [];
       list.push(matchAgent ? { ...row, matchAgent } : row);
       groups.set(key, list);
@@ -323,9 +306,7 @@
           ? (labelDisplayNames.get(key) ?? key.slice(6))
           : key === 'pinned'
             ? m.layout_activeCard_pinned_header()
-            : key === 'all'
-              ? m.home_tab_workspaces()
-              : key.slice(5) || m.layout_allCard_noRepository_label(),
+            : m.home_tab_workspaces(),
       }))
       .filter((group) => group.rows.length);
   });
@@ -435,16 +416,6 @@
       <Button variant="ghost" size="sm" class="flex-1 justify-start gap-2" onclick={openSearch}>
         <Fa icon={faMagnifyingGlass} size="sm" />{m.ui_shortcuts_search_label()}
       </Button>
-      <Button
-        size="icon-compact"
-        variant={grouped ? 'secondary' : 'ghost'}
-        aria-pressed={grouped}
-        title={m.layout_workspaceTabGroup_groupByProject_label()}
-        aria-label={m.layout_workspaceTabGroup_groupByProject_label()}
-        onclick={toggleGrouped}
-      >
-        <Fa icon={faLayerGroup} size="sm" />
-      </Button>
       {#if !snapshot.onboarding && !snapshot.collaboratorOnly}
         <Button
           size="icon-compact"
@@ -502,23 +473,6 @@
       {#if snapshot.inboxCount}<span class="ml-auto tabular-nums">{snapshot.inboxCount}</span>{/if}
     </Button>
   </div>
-
-  {#if snapshot.health === 'down'}
-    <p role="status" class="text-ui px-2 text-muted-foreground">
-      {snapshot.hostLabel || m.bench_local()} · {m.devConsole_disconnected_label()}
-    </p>
-  {/if}
-  {#if snapshot.unavailable.length}
-    <Button
-      variant="ghost"
-      size="sm"
-      class="min-w-0 justify-start"
-      title={snapshot.unavailable.join(', ')}
-      onclick={() => onAction({ type: 'reconnectRemote' })}
-    >
-      <span class="truncate">{snapshot.unavailable.join(', ')}</span> · {m.devConsole_disconnected_label()}
-    </Button>
-  {/if}
 
   <nav
     use:groupDrop={sections.map((section) => section.key)}
@@ -744,18 +698,24 @@
     </Button>
   </footer>
 
-  <Button
-    variant="ghost"
-    type="button"
-    class="app-resize-handle bench-frame-resize-handle absolute top-0 right-0 z-30 h-full w-2"
+  <!-- Stays in the right padding so it never covers sidebar controls; a focusable separator is a widget. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div
+    class="app-resize-handle bench-frame-resize-handle absolute top-0 right-0 z-30 h-full w-2 touch-none"
     data-resize-axis="x"
     data-resizing={resizing}
+    role="separator"
+    tabindex="0"
+    aria-orientation="vertical"
+    aria-valuemin={BENCH_SIDEBAR_MIN_WIDTH}
+    aria-valuemax={BENCH_SIDEBAR_MAX_WIDTH}
+    aria-valuenow={Math.round(sidebarWidth)}
     aria-label={m.layout_resizable_resizePanel_ariaLabel()}
-    tooltip={m.layout_resizable_dragToResize_tooltip()}
+    title={m.layout_resizable_dragToResize_tooltip()}
     onpointerdown={startSidebarResize}
     ondblclick={() => commitSidebarWidth(BENCH_SIDEBAR_DEFAULT_WIDTH)}
     onkeydown={handleSidebarResizeKeydown}
-  ></Button>
+  ></div>
 </aside>
 
 <style>

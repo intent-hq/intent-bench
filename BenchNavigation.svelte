@@ -18,7 +18,6 @@
     BENCH_SIDEBAR_MAX_WIDTH,
     BENCH_SIDEBAR_MIN_WIDTH,
     benchCollapsedPreference,
-    benchGroupByRepoPreference,
     benchSidebarWidthPreference,
     clampBenchSidebarWidth,
     toggleBenchPreference,
@@ -46,7 +45,6 @@
     collectCustomWorkspaceLabels,
     isPinnedWorkspaceLabel,
     openConnectionRequested,
-    selectDaemonHealth,
     selectCurrentConnection,
   } from '$features/desktop-views/sdk/state';
   import {
@@ -63,7 +61,6 @@
   import {
     faEllipsis,
     faChevronRight,
-    faLayerGroup,
     faBell,
     faBellSlash,
     faThumbtack,
@@ -80,7 +77,6 @@
   import type { RemoteRow } from './bench-remote';
   import BenchVoice from './BenchVoice.svelte';
 
-  const health = selectDaemonHealth();
   const currentHost = selectCurrentConnection();
   const currentLabel = $derived(
     $currentHost && !$currentHost.isLocal ? formatConnectionLabel($currentHost) : '',
@@ -88,8 +84,6 @@
   let {
     active,
     remote,
-    unavailable,
-    reconnect,
     workspaceId,
     view,
     onInbox,
@@ -101,8 +95,6 @@
   }: {
     active: boolean;
     remote: RemoteRow[];
-    unavailable: string[];
-    reconnect: () => void;
     workspaceId: string;
     view: 'loading' | 'assistant' | 'workspace' | 'inbox';
     onInbox: () => void;
@@ -289,9 +281,7 @@
     }
     onWorkspaceAction(connection, workspace, section);
   }
-  let grouped = $state(benchGroupByRepoPreference.read() ?? false);
   let collapsed = $state<string[]>(benchCollapsedPreference.read() ?? []);
-  $effect(() => benchGroupByRepoPreference.subscribe((next) => (grouped = next ?? false)));
   $effect(() => benchCollapsedPreference.subscribe((next) => (collapsed = next ?? [])));
   function toggleSection(key: string) {
     collapsed = collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key];
@@ -304,10 +294,7 @@
   );
   const { labelDrop, groups } = drag;
   const { groupDrop } = groups;
-  const guard = $derived.by(() => {
-    void grouped;
-    return createBenchListGuard();
-  });
+  const guard = createBenchListGuard();
   const visibleRows = $derived(
     guard(ordered, drag.active || (active && !needle && interaction.active)),
   );
@@ -348,9 +335,7 @@
         ? 'pinned'
         : daemonLabel
           ? 'label:' + daemonLabel.toLocaleLowerCase()
-          : grouped
-            ? 'repo:' + row.repository
-            : 'all';
+          : 'all';
       const list = groups.get(key) ?? [];
       list.push(matchAgent ? { ...row, matchAgent } : row);
       groups.set(key, list);
@@ -364,9 +349,7 @@
           ? (labelDisplayNames.get(key) ?? key.slice(6))
           : key === 'pinned'
             ? m.layout_activeCard_pinned_header()
-            : key === 'all'
-              ? m.home_tab_workspaces()
-              : key.slice(5) || m.layout_allCard_noRepository_label(),
+            : m.home_tab_workspaces(),
       }))
       .filter((group) => group.rows.length);
   });
@@ -512,19 +495,6 @@
       <Button variant="ghost" size="sm" class="flex-1 justify-start gap-2" onclick={openSearch}>
         <Fa icon={faMagnifyingGlass} size="sm" />{m.ui_shortcuts_search_label()}
       </Button>
-      <Button
-        size="icon-compact"
-        variant={grouped ? 'secondary' : 'ghost'}
-        aria-pressed={grouped}
-        title={m.layout_workspaceTabGroup_groupByProject_label()}
-        aria-label={m.layout_workspaceTabGroup_groupByProject_label()}
-        onclick={() => {
-          grouped = !grouped;
-          benchGroupByRepoPreference.write(grouped);
-        }}
-      >
-        <Fa icon={faLayerGroup} size="sm" />
-      </Button>
       {#if active && !$onboarding}
         <WorkspaceRepoLauncher />
       {/if}
@@ -597,22 +567,6 @@
     </Button>
   </div>
   {#if openError}<p role="alert" class="text-destructive text-ui px-2">{openError}</p>{/if}
-  {#if $health === 'down'}
-    <p role="status" class="px-2 text-ui text-muted-foreground">
-      {currentLabel || m.bench_local()} · {m.devConsole_disconnected_label()}
-    </p>
-  {/if}
-  {#if unavailable.length}
-    <Button
-      variant="ghost"
-      size="sm"
-      class="min-w-0 justify-start"
-      title={unavailable.join(', ')}
-      onclick={reconnect}
-    >
-      <span class="truncate">{unavailable.join(', ')}</span> · {m.devConsole_disconnected_label()}
-    </Button>
-  {/if}
   <nav
     use:groupDrop={sections.map((section) => section.key)}
     bind:this={workspaceList}
@@ -812,18 +766,24 @@
       <IntentNavigationIcon name="settings" size={16} />
     </Button>
   </footer>
-  <Button
-    variant="ghost"
-    type="button"
-    class="app-resize-handle bench-sidebar-resize-handle absolute top-0 -right-2 z-30 h-full w-4"
+  <!-- Sits outside the sidebar edge so it never covers sidebar controls; a focusable separator is a widget. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div
+    class="app-resize-handle bench-sidebar-resize-handle absolute top-0 -right-2 z-30 h-full w-2 touch-none"
     data-resize-axis="x"
     data-resizing={resizing}
+    role="separator"
+    tabindex="0"
+    aria-orientation="vertical"
+    aria-valuemin={BENCH_SIDEBAR_MIN_WIDTH}
+    aria-valuemax={BENCH_SIDEBAR_MAX_WIDTH}
+    aria-valuenow={Math.round(sidebarWidth)}
     aria-label={m.layout_resizable_resizePanel_ariaLabel()}
-    tooltip={m.layout_resizable_dragToResize_tooltip()}
+    title={m.layout_resizable_dragToResize_tooltip()}
     onpointerdown={startSidebarResize}
     ondblclick={() => commitSidebarWidth(BENCH_SIDEBAR_DEFAULT_WIDTH)}
     onkeydown={handleSidebarResizeKeydown}
-  ></Button>
+  ></div>
 </aside>
 
 <style>
@@ -842,11 +802,7 @@
     bottom: 0;
   }
 
-  :global(.bench-sidebar-resize-handle[data-resize-axis='x']) {
-    clip-path: inset(0 0 0 8px);
-  }
-
   :global(.bench-sidebar-resize-handle.app-resize-handle[data-resize-axis='x'])::before {
-    left: calc(50% + 1px);
+    left: 1px;
   }
 </style>

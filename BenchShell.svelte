@@ -143,8 +143,6 @@
   const {
     rows: remote,
     markRead: markRemoteRead,
-    unavailable,
-    reconnect,
   } = (sharedRemote ??= remoteBenchRows(selectBackendConnections(), connectionId, scope));
   const remoteItems = $derived(active ? remoteInbox($remote, storageKey ? $personal : null) : []);
   let navigation = $state<BenchNavigation>();
@@ -435,8 +433,6 @@
     <BenchNavigation
       bind:this={navigation}
       remote={$remote}
-      unavailable={$unavailable}
-      {reconnect}
       {active}
       {workspaceId}
       {view}
