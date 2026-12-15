@@ -451,7 +451,7 @@
               >
                 <span class="truncate">{assistantHost?.label ?? m.bench_local()}</span>
               </Select.Trigger>
-              <Select.Content portal>
+              <Select.Content portal class="w-max min-w-(--bits-select-anchor-width)">
                 <Select.Item value="local" label={m.bench_local()}>{m.bench_local()}</Select.Item>
                 {#each assistantHosts as host (host.id)}
                   <Select.Item value={host.id} label={host.label}>{host.label}</Select.Item>
