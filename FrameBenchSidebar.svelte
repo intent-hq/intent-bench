@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showBenchUnread } from './bench-unread';
   import { matchWorkspace } from './bench-search';
   import {
     IntentNavigationIcon,
@@ -240,7 +241,7 @@
             personal ?? initialBenchSectionsState,
             key,
             personal !== null &&
-              row.waiting &&
+              showBenchUnread(row) &&
               !(
                 snapshot.view === 'workspace' &&
                 row.connection === snapshot.shownConnectionId &&

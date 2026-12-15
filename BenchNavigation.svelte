@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showBenchUnread } from './bench-unread';
   import { matchWorkspace } from './bench-search';
   import { muteStorageKey, readPersonal, savePersonal } from './bench-personal';
   import {
@@ -204,7 +205,7 @@
               $personal,
               benchMembershipKey(row.connection || $connectionId, row.id),
               !!storageKey &&
-                row.waiting &&
+                showBenchUnread(row) &&
                 !(!row.connection && view === 'workspace' && row.id === workspaceId),
             ),
           };
