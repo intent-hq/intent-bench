@@ -1,5 +1,19 @@
-// The wire row calls unread "waiting". The daemon's separate status.waiting
-// means work is paused on external events. Keep the unread bit for when it resumes.
-export function showBenchUnread(row: { waiting: boolean; status: { waiting?: boolean } }): boolean {
-  return row.waiting && !row.status.waiting;
+import type { BenchWorkspace } from '$shared/types/bench';
+
+// Keep tracking unread replies during a turn. An outstanding hook is independent
+// of agent activity and should never create or suppress a reply notification.
+export function showBenchUnread({
+  waiting,
+  status,
+}: Pick<BenchWorkspace, 'waiting' | 'status'>): boolean {
+  if (!waiting || status.activity === 'agent_running') return false;
+  switch (status.displayStatus) {
+    case 'in_progress':
+    case 'failed':
+    case 'blocked':
+    case 'needs_attention':
+      return false;
+    default:
+      return status.activity === 'idle' || status.displayStatus === 'idle';
+  }
 }
