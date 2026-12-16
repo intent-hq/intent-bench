@@ -19,6 +19,15 @@ export type RemoteRow = Ref & {
   unread: never[];
 };
 
+const channelName = 'intent-bench-read-v1';
+
+export function announceBenchRead(connection: string, workspaceId: string) {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(channelName);
+  channel.postMessage({ connection, workspaceId });
+  channel.close();
+}
+
 export function remoteBenchRows(
   backends: Readable<ConnectionRecord[]>,
   source: Readable<string>,
@@ -50,15 +59,18 @@ export function remoteBenchRows(
       for (const id of groups.keys()) if (!hosts.some((host) => host.id === id)) groups.delete(id);
       set(hosts.flatMap((h) => groups.get(h.id) ?? []));
       const pending = new Set<string>();
-      function refresh(failedOnly = false) {
+      function refresh(failedOnly = false, target?: string, summaryOnly = false) {
         for (const host of hosts) {
+          if (target && target !== host.id) continue;
           if (pending.has(host.id) || (failedOnly && !failures.has(host.id))) continue;
           pending.add(host.id);
           let read = reads.get(host.id);
           if (!read) {
             // First paint needs only workspace.list. Enrich recency on the
             // next poll while the existing groups remain interactive.
-            read = store.dispatch(benchWorkspacesRequested(host.id, !groups.has(host.id)));
+            read = store.dispatch(
+              benchWorkspacesRequested(host.id, summaryOnly || !!target || !groups.has(host.id)),
+            );
             reads.set(host.id, read);
           }
           void read
@@ -87,12 +99,38 @@ export function remoteBenchRows(
               unavailable.set([...failures.values()]);
               set(hosts.flatMap((h) => groups.get(h.id) ?? []));
             })
-            .finally(() => pending.delete(host.id));
+            .finally(() => {
+              if (!reads.has(host.id) || reads.get(host.id) === read) pending.delete(host.id);
+            });
         }
       }
+      // A confirmed visit supersedes even a poll already in flight.
+      const channel =
+        typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(channelName);
+      if (channel)
+        channel.onmessage = ({ data }) => {
+          const { connection, workspaceId } = data ?? {};
+          if (
+            !live ||
+            !hosts.some((host) => host.id === connection) ||
+            typeof workspaceId !== 'string'
+          )
+            return;
+          const group = groups.get(connection);
+          if (group) {
+            groups.set(
+              connection,
+              group.map((row) => (row.id === workspaceId ? { ...row, waiting: false } : row)),
+            );
+            set(hosts.flatMap((h) => groups.get(h.id) ?? []));
+          }
+          pending.delete(connection);
+          reads.delete(connection);
+          refresh(false, connection);
+        };
       retry = () => refresh(true);
       refresh();
-      let missedPoll = false;
+      let missedPoll = document.hidden;
       const poll = () => {
         missedPoll = document.hidden;
         if (missedPoll) return;
@@ -100,14 +138,24 @@ export function remoteBenchRows(
         refresh();
       };
       const resume = () => {
-        if (document.hidden) return;
-        if (missedPoll) poll();
-        else if (failures.size) refresh(true);
+        if (document.hidden) {
+          missedPoll = true;
+          return;
+        }
+        if (missedPoll) {
+          missedPoll = false;
+          // Pre-switch requests no longer own the rows. Fetch lightweight
+          // summaries now, leaving expensive recency enrichment to the timer.
+          pending.clear();
+          reads.clear();
+          refresh(false, undefined, true);
+        } else if (failures.size) refresh(true);
       };
       document.addEventListener('visibilitychange', resume);
       window.addEventListener('online', resume);
       const timer = setInterval(poll, 60000);
       return () => {
+        channel?.close();
         live = false;
         retry = undefined;
         document.removeEventListener('visibilitychange', resume);

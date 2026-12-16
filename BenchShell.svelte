@@ -29,6 +29,7 @@
   } from '$features/desktop-views/sdk/navigation';
   import { hasCapability, formatConnectionLabel } from '$features/desktop-views/sdk/platform';
   import {
+    benchMarkReadRequested,
     benchReportRequested,
     benchLabelRequested,
     benchRenameRequested,
@@ -66,7 +67,7 @@
   } from '$features/desktop-views/sdk/preferences';
   import { remoteUnreadKeys } from './bench-remote-unread';
   import { selectBenchRows } from './bench-selectors';
-  import { remoteBenchRows } from './bench-remote';
+  import { announceBenchRead, remoteBenchRows } from './bench-remote';
 
   let {
     workspaceId = '',
@@ -178,6 +179,32 @@
       failed = '';
       destination = null;
     }
+  });
+
+  // A visit is an edge, not a subscription to future assistant replies.
+  $effect(() => {
+    if (!active || !$machineShown || !$listReady || view !== 'workspace' || !workspaceId ||
+        !$connectionId || $collaboratorOnly || $guest || $pendingMachine) return;
+    const connection = $connectionId;
+    const target = workspaceId;
+    let visited = false;
+    function visit() {
+      if (visited || document.hidden || !document.hasFocus()) return;
+      visited = true;
+      void store.dispatch(benchMarkReadRequested({ workspaceId: target }))
+        .then((saved) => {
+          if (saved) announceBenchRead(connection, target);
+          else visited = false;
+        })
+        .catch(() => { visited = false; });
+    }
+    untrack(visit);
+    document.addEventListener('visibilitychange', visit);
+    window.addEventListener('focus', visit);
+    return () => {
+      document.removeEventListener('visibilitychange', visit);
+      window.removeEventListener('focus', visit);
+    };
   });
 
   function saveSections(value: BenchSectionsState) {
