@@ -8,7 +8,7 @@ import {
   selectForegroundWorkspaceAgents,
   selectWorkspaceItems,
 } from '$features/desktop-views/sdk/state';
-import { compareBenchRows } from '$features/desktop-views/sdk/preferences';
+import { compareByLastUserMessage } from './bench-order';
 import { isAutomatedChatMessage } from '$features/desktop-views/sdk/platform';
 
 export const selectBenchRows = store.createSelector((state) => {
@@ -55,5 +55,5 @@ export const selectBenchRows = store.createSelector((state) => {
               !agents.some((agent) => agent.lastMessageId))),
       };
     })
-    .sort(compareBenchRows);
+    .sort(compareByLastUserMessage);
 });

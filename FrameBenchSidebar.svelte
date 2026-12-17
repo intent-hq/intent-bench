@@ -9,6 +9,7 @@
   } from '$features/desktop-views/sdk/icons';
   import { createListInteraction } from './bench-list-interaction.svelte';
   import BenchMachineIcon, { type BenchDevice } from './BenchMachineIcon.svelte';
+  import { byLastUserMessage } from './bench-order';
   import { benchLabelItems } from './bench-labels';
   import {
     createBenchLabelDrag,
@@ -19,7 +20,6 @@
     benchCollapsedPreference,
     benchSidebarWidthPreference,
     createBenchListGuard,
-    createBenchOrder,
   } from '$features/desktop-views/sdk/preferences';
   import { onMount, tick } from 'svelte';
   import Fa from 'svelte-fa';
@@ -229,9 +229,8 @@
     }
   }
 
-  const order = createBenchOrder();
   const ordered = $derived(
-    order(
+    byLastUserMessage(
       snapshot.rows.map((row) => {
         const key = benchMembershipKey(row.connection, row.id);
         return {
@@ -250,7 +249,6 @@
           ),
         };
       }),
-      snapshot.shownConnectionId + ':' + snapshot.workspaceId,
     ),
   );
 

@@ -14,6 +14,7 @@
   } from '$features/desktop-views/sdk/icons';
   import { createListInteraction } from './bench-list-interaction.svelte';
   import BenchMachineIcon from './BenchMachineIcon.svelte';
+  import { byLastUserMessage } from './bench-order';
   import { benchLabelItems } from './bench-labels';
   import {
     createBenchLabelDrag,
@@ -29,7 +30,6 @@
     setBenchSections,
     type BenchSectionsState,
     initialBenchSectionsState,
-    createBenchOrder,
     createBenchListGuard,
   } from '$features/desktop-views/sdk/preferences';
   import {
@@ -192,11 +192,10 @@
   const assistant = $derived(view !== 'workspace');
   const personal = store.createSelector((state) => state.benchSections)();
   const connectionId = selectCurrentConnectionId();
-  const order = createBenchOrder();
   const principal = selectPrincipalSnapshot();
   const storageKey = $derived($principal ? 'bench.sections:' + $principal.principal.id : null);
   const ordered = $derived(
-    order(
+    byLastUserMessage(
       [...$rows.map((row) => ({ ...row, connection: '', host: currentLabel })), ...remote].map(
         (row) => {
           return {
@@ -211,7 +210,6 @@
           };
         },
       ),
-      active ? workspaceId : 'inactive:' + workspaceId,
     ),
   );
   const needle = $derived(query.trim().toLocaleLowerCase());
