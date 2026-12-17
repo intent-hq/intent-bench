@@ -4,6 +4,7 @@
   import { muteStorageKey, readPersonal, savePersonal } from './bench-personal';
   import { WorkspaceRepoLauncher } from '$features/desktop-views/sdk/workspace';
   import {
+    IntentNavigationIcon,
     WorkspaceStatusIcon,
     getWorkspaceStatusPresentation,
     resolveWorkspaceStatusState,
@@ -49,7 +50,8 @@
     Input,
   } from '$features/desktop-views/sdk/ui';
 
-  import { tick, untrack } from 'svelte';
+  import { getContext, tick, untrack } from 'svelte';
+  import { navigateToSettings } from '$features/desktop-views/sdk/navigation';
   import Fa from 'svelte-fa';
   import {
     faEllipsis,
@@ -429,6 +431,15 @@
     }
   }
 
+  const registerFooter = getContext<
+    ((bounds: () => { height: number; width: number }) => () => void) | undefined
+  >('bench-footer-bounds');
+  let footerWidth = $state(0);
+  let footerHeight = $state(0);
+  $effect(() => {
+    // Include the sidebar bottom padding and the workspace frame below it.
+    if (active) return registerFooter?.(() => ({ height: footerHeight + 16, width: footerWidth }));
+  });
 </script>
 
 <aside
@@ -667,9 +678,24 @@
       </p>
     {/if}
   </nav>
-  {#if active && onAssistant}
-    <BenchVoice shortcutOnly workspaceId={assistant ? '' : id} {onAssistant} />
-  {/if}
+  <footer
+    bind:clientWidth={footerWidth}
+    bind:clientHeight={footerHeight}
+    class="flex shrink-0 items-center"
+  >
+    {#if active && onAssistant}
+      <BenchVoice shortcutOnly workspaceId={assistant ? '' : id} {onAssistant} />
+    {/if}
+    <Button
+      variant="ghost"
+      size="icon-compact"
+      aria-label={m.layout_sidebarNav_settings_label()}
+      title={m.layout_sidebarNav_settings_label()}
+      onclick={() => void navigateToSettings()}
+    >
+      <IntentNavigationIcon name="settings" size={16} />
+    </Button>
+  </footer>
   <!-- Sits outside the sidebar edge so it never covers sidebar controls; a focusable separator is a widget. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div

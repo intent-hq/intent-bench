@@ -2,6 +2,7 @@
   import { showBenchUnread } from './bench-unread';
   import { matchWorkspace } from './bench-search';
   import {
+    IntentNavigationIcon,
     WorkspaceStatusIcon,
     getWorkspaceStatusPresentation,
     resolveWorkspaceStatusState,
@@ -602,6 +603,18 @@
       </p>
     {/if}
   </nav>
+
+  <footer class="flex shrink-0 items-center">
+    <Button
+      variant="ghost"
+      size="icon-compact"
+      aria-label={m.layout_sidebarNav_settings_label()}
+      title={m.layout_sidebarNav_settings_label()}
+      onclick={() => onAction({ type: 'openSettings' })}
+    >
+      <IntentNavigationIcon name="settings" size={16} />
+    </Button>
+  </footer>
 
   <!-- Stays in the right padding so it never covers sidebar controls; a focusable separator is a widget. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
