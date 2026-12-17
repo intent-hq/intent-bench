@@ -2,12 +2,8 @@
   import { showBenchUnread } from './bench-unread';
   import { matchWorkspace } from './bench-search';
   import { muteStorageKey, readPersonal, savePersonal } from './bench-personal';
+  import { WorkspaceRepoLauncher } from '$features/desktop-views/sdk/workspace';
   import {
-    WorkspaceRepoLauncher,
-    conversationPanelId,
-  } from '$features/desktop-views/sdk/workspace';
-  import {
-    IntentNavigationIcon,
     WorkspaceStatusIcon,
     getWorkspaceStatusPresentation,
     resolveWorkspaceStatusState,
@@ -38,12 +34,6 @@
     selectCurrentConnectionId,
     selectZoomFactor,
     store,
-    selectPanelIds,
-    selectHiddenSidebarTabIds,
-    selectCanUseWorkspaceBrowser,
-    selectIsWorkspaceCollaborator,
-    createPanelTerminalRequested,
-    openWorkspaceBrowser,
     togglePinWorkspace,
     collectCustomWorkspaceLabels,
     isPinnedWorkspaceLabel,
@@ -57,23 +47,18 @@
     Button,
     getCounterScaledTitlebarHeight,
     Input,
-    getPanelKeyboardShortcuts,
   } from '$features/desktop-views/sdk/ui';
 
-  import { getContext, tick, untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Fa from 'svelte-fa';
   import {
     faEllipsis,
     faChevronRight,
     faBellSlash,
     faThumbtack,
-    faGlobe,
     faMagnifyingGlass,
-    faTerminal,
     faWandMagicSparkles,
-    faTableColumns,
   } from '@fortawesome/free-solid-svg-icons';
-  import { navigateToSettings } from '$features/desktop-views/sdk/navigation';
   import { hasCapability, formatConnectionLabel } from '$features/desktop-views/sdk/platform';
   import { m } from '$shared/paraglide/messages.js';
   import { selectBenchRows } from './bench-selectors';
@@ -127,10 +112,6 @@
     }
   }
   const zoom = selectZoomFactor();
-  const panels = selectPanelIds(id);
-  const hidden = selectHiddenSidebarTabIds();
-  const browser = selectCanUseWorkspaceBrowser(id);
-  const guest = selectIsWorkspaceCollaborator(id);
   let query = $state('');
   let searching = $state(false);
   let searchInput = $state<HTMLInputElement>();
@@ -448,15 +429,6 @@
     }
   }
 
-  const registerFooter = getContext<
-    ((bounds: () => { height: number; width: number }) => () => void) | undefined
-  >('bench-footer-bounds');
-  let footerWidth = $state(0);
-  let footerHeight = $state(0);
-  $effect(() => {
-    // Include the sidebar bottom padding and the workspace frame below it.
-    if (active) return registerFooter?.(() => ({ height: footerHeight + 16, width: footerWidth }));
-  });
 </script>
 
 <aside
@@ -500,49 +472,6 @@
       {/if}
     {/if}
   </div>
-  {#snippet tools()}
-    {#if !assistant && $panels.length > 1}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={m.layout_panelLayout_ariaLabel()}
-        title={m.layout_panelLayout_ariaLabel()}
-        onclick={() => getPanelKeyboardShortcuts(id)?.executeAction('zoom-toggle')}
-      >
-        <Fa icon={faTableColumns} size="sm" />
-      </Button>
-    {/if}
-    {#if !assistant && $browser && hasCapability('browserPanel') && !$hidden.includes('browser')}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        title={m.menu_new_browser()}
-        aria-label={m.menu_new_browser()}
-        onclick={() =>
-          store.dispatch(openWorkspaceBrowser(id, 'about:blank', conversationPanelId(id)))}
-      >
-        <Fa icon={faGlobe} size="sm" />
-      </Button>
-    {/if}
-    {#if !assistant && !$guest && !$hidden.includes('shell')}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        title={m.terminal_quakeOverlay_newTerminal_ariaLabel()}
-        aria-label={m.terminal_quakeOverlay_newTerminal_ariaLabel()}
-        onclick={() => {
-          const source = conversationPanelId(id);
-          store.dispatch(
-            source
-              ? createPanelTerminalRequested(id, source, 'adjacent')
-              : createPanelTerminalRequested(id),
-          );
-        }}
-      >
-        <Fa icon={faTerminal} size="sm" />
-      </Button>
-    {/if}
-  {/snippet}
   {#if onAssistant}
     <Button
       variant={view === 'assistant' ? 'secondary' : 'ghost'}
@@ -738,25 +667,9 @@
       </p>
     {/if}
   </nav>
-  <footer
-    bind:clientWidth={footerWidth}
-    bind:clientHeight={footerHeight}
-    class="flex shrink-0 flex-wrap items-center gap-1"
-  >
-    {#if active && onAssistant}
-      <BenchVoice workspaceId={assistant ? '' : id} {onAssistant} />
-    {/if}
-    {@render tools()}
-    <Button
-      variant="ghost"
-      size="icon-compact"
-      aria-label={m.layout_sidebarNav_settings_label()}
-      title={m.layout_sidebarNav_settings_label()}
-      onclick={() => void navigateToSettings()}
-    >
-      <IntentNavigationIcon name="settings" size={16} />
-    </Button>
-  </footer>
+  {#if active && onAssistant}
+    <BenchVoice shortcutOnly workspaceId={assistant ? '' : id} {onAssistant} />
+  {/if}
   <!-- Sits outside the sidebar edge so it never covers sidebar controls; a focusable separator is a widget. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div

@@ -2,7 +2,6 @@
   import { showBenchUnread } from './bench-unread';
   import { matchWorkspace } from './bench-search';
   import {
-    IntentNavigationIcon,
     WorkspaceStatusIcon,
     getWorkspaceStatusPresentation,
     resolveWorkspaceStatusState,
@@ -27,12 +26,8 @@
     faBellSlash,
     faChevronRight,
     faEllipsis,
-    faGlobe,
     faMagnifyingGlass,
-    faMicrophone,
     faPlus,
-    faTableColumns,
-    faTerminal,
     faThumbtack,
     faWandMagicSparkles,
   } from '@fortawesome/free-solid-svg-icons';
@@ -377,7 +372,6 @@
     });
   }
 
-  const isAssistant = $derived(snapshot.view !== 'workspace');
 </script>
 
 <aside
@@ -608,62 +602,6 @@
       </p>
     {/if}
   </nav>
-
-  <footer class="flex shrink-0 flex-wrap items-center gap-1">
-    {#if !snapshot.collaboratorOnly}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={m.home_assistant()}
-        title={m.home_assistant()}
-        onclick={() => onAction({ type: 'toggleVoice' })}
-      >
-        <Fa icon={faMicrophone} size="sm" />
-      </Button>
-    {/if}
-    {#if !isAssistant && snapshot.canZoomToggle}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={m.layout_panelLayout_ariaLabel()}
-        title={m.layout_panelLayout_ariaLabel()}
-        onclick={() => onAction({ type: 'zoomToggle' })}
-      >
-        <Fa icon={faTableColumns} size="sm" />
-      </Button>
-    {/if}
-    {#if !isAssistant && snapshot.canNewBrowser}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        title={m.menu_new_browser()}
-        aria-label={m.menu_new_browser()}
-        onclick={() => onAction({ type: 'newBrowser' })}
-      >
-        <Fa icon={faGlobe} size="sm" />
-      </Button>
-    {/if}
-    {#if !isAssistant && snapshot.canNewTerminal}
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        title={m.terminal_quakeOverlay_newTerminal_ariaLabel()}
-        aria-label={m.terminal_quakeOverlay_newTerminal_ariaLabel()}
-        onclick={() => onAction({ type: 'newTerminal' })}
-      >
-        <Fa icon={faTerminal} size="sm" />
-      </Button>
-    {/if}
-    <Button
-      variant="ghost"
-      size="icon-compact"
-      aria-label={m.layout_sidebarNav_settings_label()}
-      title={m.layout_sidebarNav_settings_label()}
-      onclick={() => onAction({ type: 'openSettings' })}
-    >
-      <IntentNavigationIcon name="settings" size={16} />
-    </Button>
-  </footer>
 
   <!-- Stays in the right padding so it never covers sidebar controls; a focusable separator is a widget. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
