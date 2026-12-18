@@ -9,6 +9,12 @@ BenchShell is the home and workspace surface. FrameBenchSidebar runs in the
 native frame. BenchVoice and BenchAgentNavigation provide the voice and tab
 controls. Keep these entry points separate so the frame avoids loading chat.
 
+[Install Intent Bench](intent://install-view?repo=intent-hq/intent-bench)
+
+If your Markdown reader blocks the link, copy
+`intent://install-view?repo=intent-hq/intent-bench` into the browser address bar
+or use the manual steps below. Review the source and permissions before installing.
+
 In Intent, enable **Settings → Labs → Show custom views**, paste
 `https://github.com/intent-hq/intent-bench`, review the full access prompt and
 choose **View → Bench**. The package executes inside Intent with access to
