@@ -10,6 +10,7 @@
   import { createListInteraction } from './bench-list-interaction.svelte';
   import BenchMachineIcon, { type BenchDevice } from './BenchMachineIcon.svelte';
   import { byLastUserMessage } from './bench-order';
+  import { benchRowActions } from './bench-row-actions';
   import { benchLabelItems } from './bench-labels';
   import {
     createBenchLabelDrag,
@@ -498,6 +499,7 @@
             use:labelDrop={section}
             class:bg-accent={drag.target === section.key}
             class="rounded-md group relative flex min-w-0 items-center"
+            use:benchRowActions
           >
             <Button
               draggable={true}
@@ -521,7 +523,7 @@
               }}
             >
               <span
-                class="min-w-0 truncate"
+                class="min-w-0 truncate group-focus-within:mr-(--bench-actions) group-hover:mr-(--bench-actions)"
                 class:font-semibold={row.waiting}
                 class:opacity-60={row.muted}
               >
@@ -533,32 +535,27 @@
               {#if row.matchRepo}
                 <span class="max-w-[45%] truncate text-xs text-muted-foreground" title={row.matchRepo}>{row.matchRepo}</span>
               {/if}
-              {#if snapshot.multiMachine && row.host}
-                <BenchMachineIcon
-                  label={row.host}
-                  device={(row as { device?: BenchDevice }).device}
-                  class="ml-auto"
-                />
-              {/if}
-              {#if row.muted}
-                <span
-                  class="shrink-0 text-muted-foreground {snapshot.multiMachine && row.host
-                    ? ''
-                    : 'ml-auto'}"
-                >
-                  <Fa icon={faBellSlash} size="xs" />
-                </span>
-              {:else}
-                <span
-                  class="shrink-0 {snapshot.multiMachine && row.host ? '' : 'ml-auto'}"
-                  title={status.label}
-                >
-                  <WorkspaceStatusIcon status={state} size={13} />
-                </span>
-              {/if}
+              <span class="ml-auto flex shrink-0 items-center gap-2" data-row-trail>
+                {#if snapshot.multiMachine && row.host}
+                  <BenchMachineIcon
+                    label={row.host}
+                    device={(row as { device?: BenchDevice }).device}
+                  />
+                {/if}
+                {#if row.muted}
+                  <span class="shrink-0 text-muted-foreground">
+                    <Fa icon={faBellSlash} size="xs" />
+                  </span>
+                {:else}
+                  <span class="shrink-0" title={status.label}>
+                    <WorkspaceStatusIcon status={state} size={13} />
+                  </span>
+                {/if}
+              </span>
             </Button>
             <div
-              class="flex w-0 shrink-0 items-center overflow-hidden opacity-0 transition-opacity group-focus-within:w-auto group-focus-within:opacity-100 group-hover:w-auto group-hover:opacity-100"
+              data-row-actions
+              class="pointer-events-none absolute top-1/2 right-[calc(var(--bench-trail)+0.25rem)] flex -translate-y-1/2 items-center opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
             >
               {#if storageKey}
                 <Button

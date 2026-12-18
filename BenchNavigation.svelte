@@ -12,6 +12,7 @@
   import { createListInteraction } from './bench-list-interaction.svelte';
   import BenchMachineIcon from './BenchMachineIcon.svelte';
   import { byLastUserMessage } from './bench-order';
+  import { benchRowActions } from './bench-row-actions';
   import { benchLabelItems } from './bench-labels';
   import {
     createBenchLabelDrag,
@@ -555,6 +556,7 @@
             use:labelDrop={section}
             class:bg-accent={drag.target === section.key}
             class="rounded-md group/row relative flex items-center [&>:first-child]:min-w-0 [&>:first-child]:flex-1"
+            use:benchRowActions
           >
             <Button
               draggable={true}
@@ -576,7 +578,7 @@
               }}
             >
               <span
-                class="truncate flex-1 text-left"
+                class="truncate flex-1 text-left group-focus-within/row:mr-(--bench-actions) group-hover/row:mr-(--bench-actions)"
                 style:font-weight={row.waiting ? 700 : undefined}
                 >{row.title || m.layout_workspaceTabStrip_untitled_label()}</span
               >
@@ -589,22 +591,25 @@
                   title={row.matchAgent.name}>{row.matchAgent.name}</span
                 >
               {/if}
-              {#if row.muted}
-                <span title={m.bench_mute()} class="text-muted-foreground"
-                  ><Fa icon={faBellSlash} size="xs" /></span
+              <span class="flex shrink-0 items-center gap-2" data-row-trail>
+                {#if row.muted}
+                  <span title={m.bench_mute()} class="text-muted-foreground"
+                    ><Fa icon={faBellSlash} size="xs" /></span
+                  >
+                {/if}
+                {#if row.host}
+                  <BenchMachineIcon label={row.host} device={deviceFor(row.connection)} />
+                {/if}
+                <span
+                  class="inline-flex shrink-0"
+                  title={getWorkspaceStatusPresentation(status).label}
+                  ><WorkspaceStatusIcon {status} size={14} /></span
                 >
-              {/if}
-              {#if row.host}
-                <BenchMachineIcon label={row.host} device={deviceFor(row.connection)} />
-              {/if}
-              <span
-                class="inline-flex shrink-0"
-                title={getWorkspaceStatusPresentation(status).label}
-                ><WorkspaceStatusIcon {status} size={14} /></span
-              >
+              </span>
             </Button>
             <div
-              class="absolute right-0 flex items-center rounded-md bg-sidebar opacity-0 pointer-events-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
+              data-row-actions
+              class="pointer-events-none absolute top-1/2 right-[calc(var(--bench-trail)+0.25rem)] flex -translate-y-1/2 items-center opacity-0 transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
             >
               {#if storageKey}
                 <ActionMenu
