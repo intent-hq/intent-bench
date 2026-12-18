@@ -378,7 +378,7 @@
 
 <aside
   bind:this={sidebarElement}
-  class="relative z-10 flex h-full min-h-0 shrink-0 flex-col gap-2 px-2 pb-2 text-foreground"
+  class="relative z-10 flex h-screen min-h-0 shrink-0 flex-col gap-2 px-2 pb-2 text-foreground"
   style:width="{sidebarWidth}px"
   data-testid="frame-bench-sidebar"
 >
