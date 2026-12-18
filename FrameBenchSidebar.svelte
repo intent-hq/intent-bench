@@ -12,6 +12,7 @@
   import { byLastUserMessage } from './bench-order';
   import { benchRowActions } from './bench-row-actions';
   import { benchLabelItems } from './bench-labels';
+  import { hasUsageView } from './bench-usage';
   import {
     createBenchLabelDrag,
     benchActivity,
@@ -26,6 +27,7 @@
   import Fa from 'svelte-fa';
   import {
     faBellSlash,
+    faChartSimple,
     faChevronRight,
     faEllipsis,
     faMagnifyingGlass,
@@ -611,6 +613,18 @@
     >
       <IntentNavigationIcon name="settings" size={16} />
     </Button>
+    {#if hasUsageView && !snapshot.collaboratorOnly}
+      <Button
+        variant="ghost"
+        size="icon-compact"
+        aria-label={m.bench_usage()}
+        title={m.bench_usage()}
+        aria-pressed={snapshot.view === 'usage'}
+        onclick={() => onAction({ type: 'setView', view: 'usage' })}
+      >
+        <Fa icon={faChartSimple} size="sm" />
+      </Button>
+    {/if}
   </footer>
 
   <!-- Stays in the right padding so it never covers sidebar controls; a focusable separator is a widget. -->

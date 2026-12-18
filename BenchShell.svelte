@@ -56,6 +56,8 @@
     selectCurrentConnectionId,
   } from '$features/desktop-views/sdk/state';
   import BenchNavigation from './BenchNavigation.svelte';
+  import BenchUsage from './BenchUsage.svelte';
+  import { hasUsageView } from './bench-usage';
   import BenchVoice from './BenchVoice.svelte';
   import { selectHomePersistenceScope } from '$features/desktop-views/sdk/home';
   import {
@@ -131,7 +133,7 @@
   ));
   let voiceHost = $state<HTMLDivElement>();
 
-  let destination = $state<'assistant' | null>(null);
+  let destination = $state<'assistant' | 'usage' | null>(null);
   let pending = $state<symbol | null>(null);
   let failed = $state('');
 
@@ -350,6 +352,7 @@
         case 'setView':
           if (command.view === 'assistant') selectDestination('assistant');
           else if (command.view === 'workspace') selectDestination(null);
+          else if (command.view === 'usage' && hasUsageView) selectDestination('usage');
           break;
         case 'newWorkspace':
           store.dispatch(setShowCreateModal(true));
@@ -412,7 +415,7 @@
 
   $effect(() => {
     showingWorkspace = view === 'workspace' && !loading && $machineShown;
-    if (!active || ($collaboratorOnly && destination === 'assistant')) destination = null;
+    if (!active || ($collaboratorOnly && destination)) destination = null;
   });
 </script>
 
@@ -424,6 +427,7 @@
       {workspaceId}
       {view}
       onAssistant={$collaboratorOnly ? undefined : () => selectDestination('assistant')}
+      onUsage={hasUsageView && !$collaboratorOnly ? () => selectDestination('usage') : undefined}
       onWorkspace={openWorkspace}
       onWorkspaceAction={editWorkspace}
       onRemoteStart={beginSwitch}
@@ -451,6 +455,10 @@
   {:else if active && view === 'assistant' && !$collaboratorOnly}
     <div class="min-w-0 flex-1 py-2 pr-2" class:pl-2={frameHosted}>
       <HomeAssistantPanels><ChiefCard /></HomeAssistantPanels>
+    </div>
+  {:else if active && view === 'usage' && !$collaboratorOnly}
+    <div class="min-w-0 flex-1 py-2 pr-2" class:pl-2={frameHosted}>
+      <BenchUsage />
     </div>
   {/if}
 

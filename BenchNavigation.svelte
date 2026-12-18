@@ -58,6 +58,7 @@
     faEllipsis,
     faChevronRight,
     faBellSlash,
+    faChartSimple,
     faThumbtack,
     faMagnifyingGlass,
     faWandMagicSparkles,
@@ -83,6 +84,7 @@
     workspaceId,
     view,
     onAssistant,
+    onUsage,
     onWorkspace,
     onWorkspaceAction,
     onRemoteStart,
@@ -90,8 +92,9 @@
     active: boolean;
     remote: RemoteRow[];
     workspaceId: string;
-    view: 'loading' | 'assistant' | 'workspace' | 'inbox';
+    view: 'loading' | 'assistant' | 'workspace' | 'inbox' | 'usage';
     onAssistant?: () => void;
+    onUsage?: () => void;
     onWorkspaceAction: (connection: string, id: string, action: string, title?: string) => void;
     onRemoteStart: () => () => void;
     onWorkspace: (id: string, agent?: string) => void;
@@ -700,6 +703,18 @@
     >
       <IntentNavigationIcon name="settings" size={16} />
     </Button>
+    {#if onUsage}
+      <Button
+        variant="ghost"
+        size="icon-compact"
+        aria-label={m.bench_usage()}
+        title={m.bench_usage()}
+        aria-pressed={view === 'usage'}
+        onclick={onUsage}
+      >
+        <Fa icon={faChartSimple} size="sm" />
+      </Button>
+    {/if}
   </footer>
   <!-- Sits outside the sidebar edge so it never covers sidebar controls; a focusable separator is a widget. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
