@@ -617,8 +617,8 @@
       <Button
         variant="ghost"
         size="icon-compact"
-        aria-label={m.bench_usage()}
-        title={m.bench_usage()}
+        aria-label={m.machineUsage_title_label()}
+        title={m.machineUsage_title_label()}
         aria-pressed={snapshot.view === 'usage'}
         onclick={() => onAction({ type: 'setView', view: 'usage' })}
       >

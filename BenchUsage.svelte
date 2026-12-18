@@ -2,7 +2,7 @@
   import { Button } from '$features/desktop-views/sdk/ui';
   import { formatConnectionLabel } from '$features/desktop-views/sdk/platform';
   import {
-    benchUsageRequested,
+    machineUsageRequested,
     selectBackendConnections,
     store,
   } from '$features/desktop-views/sdk/state';
@@ -14,7 +14,7 @@
     sumUsage,
     usagePeriodParams,
     usageTokens,
-    type BenchUsageReading,
+    type MachineUsageReading,
     type UsagePeriod,
   } from './bench-usage';
 
@@ -29,7 +29,7 @@
   let period = $state<UsagePeriod>('month');
   let cached = $state(false);
   // undefined is still loading; null could not be read.
-  let readings = $state.raw<Record<string, BenchUsageReading | null>>({});
+  let readings = $state.raw<Record<string, MachineUsageReading | null>>({});
 
   $effect(() => {
     const ids = JSON.parse(hostKey) as string[];
@@ -37,9 +37,9 @@
     let live = true;
     readings = {};
     for (const id of ids) {
-      untrack(() => store.dispatch(benchUsageRequested(id, params)))
+      untrack(() => store.dispatch(machineUsageRequested(id, params)))
         .catch(() => null)
-        .then((reading: BenchUsageReading | null) => {
+        .then((reading: MachineUsageReading | null) => {
           if (live) readings = { ...readings, [id]: reading };
         });
     }
@@ -98,7 +98,7 @@
 >
   <div class="mx-auto flex max-w-3xl flex-col gap-8 px-8 py-10">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-lg font-medium">{m.bench_usage()}</h1>
+      <h1 class="text-lg font-medium">{m.machineUsage_title_label()}</h1>
       <div class="flex flex-wrap items-center gap-1">
         <div class="flex gap-1" role="group" aria-label={m.stats_overlay_period_ariaLabel()}>
           {#each periods as entry (entry.id)}
@@ -146,7 +146,7 @@
         {#if loading}
           {m.stats_overlay_loading_label()}
         {:else if read.length < machines.length}
-          {m.bench_usage_partial({ count: read.length, total: machines.length })}
+          {m.machineUsage_partial_label({ count: read.length, total: machines.length })}
         {/if}
       </p>
     </div>
@@ -191,7 +191,7 @@
               >
             {:else}
               <td class="text-right whitespace-nowrap"
-                >{reading === null ? m.bench_usage_unavailable() : '…'}</td
+                >{reading === null ? m.machineUsage_unavailable_label() : '…'}</td
               >
               <td class="hidden @lg:table-cell"></td>
               <td class="hidden @lg:table-cell"></td>

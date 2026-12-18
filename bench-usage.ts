@@ -16,13 +16,13 @@ interface UsageSummary {
   sessions: number;
 }
 
-export interface BenchUsageReading {
+export interface MachineUsageReading {
   fingerprint: string | null;
   usage: UsageSummary;
 }
 
 // Hosts without the usage view do not provide its messages.
-export const hasUsageView = typeof (m as Record<string, unknown>).bench_usage === 'function';
+export const hasUsageView = typeof (m as Record<string, unknown>).machineUsage_title_label === 'function';
 
 export function usagePeriodParams(period: UsagePeriod, now = new Date()) {
   const year = String(now.getFullYear());
