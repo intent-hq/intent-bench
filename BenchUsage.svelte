@@ -19,6 +19,7 @@
   } from './bench-usage';
 
   const connections = selectBackendConnections();
+  const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
   const hostKey = $derived(JSON.stringify($connections.map((host) => host.id)));
   const periods: { id: UsagePeriod; label: string }[] = [
     { id: '24h', label: m.stats_period_mode24h_label() },
@@ -128,7 +129,7 @@
         <dl class="flex flex-wrap gap-x-8 gap-y-3">
           {#each parts as part (part.label)}
             <div class="flex flex-col-reverse">
-              <dt class="text-muted-foreground first-letter:uppercase">{part.label}</dt>
+              <dt class="text-muted-foreground">{sentenceCase(part.label)}</dt>
               <dd>{formatUsage(part.value)}</dd>
             </div>
           {/each}

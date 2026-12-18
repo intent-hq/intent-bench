@@ -351,7 +351,6 @@
           break;
         case 'setView':
           if (command.view === 'assistant') selectDestination('assistant');
-          else if (command.view === 'workspace') selectDestination(null);
           else if (command.view === 'usage' && hasUsageView) selectDestination('usage');
           break;
         case 'newWorkspace':
