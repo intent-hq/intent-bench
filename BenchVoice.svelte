@@ -27,6 +27,10 @@
     shortcutOnly = false,
   }: { workspaceId: string; onAssistant: () => void; shortcutOnly?: boolean } = $props();
   const provider = selectHasResolvableProvider();
+  let voice = $state<ReturnType<typeof AssistantVoice>>();
+  export function start() {
+    voice?.start();
+  }
   let identity: string | null = null;
   let target: string | undefined;
   let connection: string | null = null;
@@ -99,11 +103,23 @@
   }
 </script>
 
-<AssistantVoice
-  {shortcutOnly}
-  {captureContext}
-  currentContext={workspaceId ? currentContext : undefined}
-  validateContext={async (context) => valid(context)}
-  {send}
-  available={$provider}
-/>
+<div class="bench-voice contents">
+  <AssistantVoice
+    bind:this={voice}
+    {shortcutOnly}
+    {captureContext}
+    currentContext={workspaceId ? currentContext : undefined}
+    validateContext={async (context) => valid(context)}
+    {send}
+    available={$provider}
+  />
+</div>
+
+<style>
+  /* The host panel uses raw color channels, which leave it transparent. */
+  .bench-voice :global(.assistant-voice) {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
+  }
+</style>

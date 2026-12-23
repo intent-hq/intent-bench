@@ -131,7 +131,7 @@
     connectionId,
     scope,
   ));
-  let voiceHost = $state<HTMLDivElement>();
+  let voice = $state<ReturnType<typeof BenchVoice>>();
 
   let destination = $state<'assistant' | 'usage' | null>(null);
   let pending = $state<symbol | null>(null);
@@ -376,7 +376,7 @@
           }
           break;
         case 'toggleVoice':
-          voiceHost?.querySelector('button')?.click();
+          voice?.start();
           break;
         case 'togglePin':
           store.dispatch(togglePinWorkspace(command.workspaceId));
@@ -432,12 +432,12 @@
       onRemoteStart={beginSwitch}
     />
   {:else if frameHosted && active && !$collaboratorOnly}
-    <div bind:this={voiceHost} class="sr-only">
-      <BenchVoice
-        workspaceId={view === 'workspace' ? id : ''}
-        onAssistant={() => selectDestination('assistant')}
-      />
-    </div>
+    <BenchVoice
+      bind:this={voice}
+      shortcutOnly
+      workspaceId={view === 'workspace' ? id : ''}
+      onAssistant={() => selectDestination('assistant')}
+    />
   {/if}
 
   {#if failed}<p role="alert">{failed}</p>{/if}

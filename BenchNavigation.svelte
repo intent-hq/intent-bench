@@ -691,9 +691,6 @@
     bind:clientHeight={footerHeight}
     class="flex shrink-0 items-center"
   >
-    {#if active && onAssistant}
-      <BenchVoice shortcutOnly workspaceId={assistant ? '' : id} {onAssistant} />
-    {/if}
     <Button
       variant="ghost"
       size="icon-compact"
@@ -714,6 +711,9 @@
       >
         <Fa icon={faChartSimple} size="sm" />
       </Button>
+    {/if}
+    {#if active && onAssistant}
+      <BenchVoice workspaceId={assistant ? '' : id} {onAssistant} />
     {/if}
   </footer>
   <!-- Sits outside the sidebar edge so it never covers sidebar controls; a focusable separator is a widget. -->

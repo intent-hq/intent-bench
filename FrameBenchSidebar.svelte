@@ -31,6 +31,7 @@
     faChevronRight,
     faEllipsis,
     faMagnifyingGlass,
+    faMicrophone,
     faPlus,
     faThumbtack,
     faWandMagicSparkles,
@@ -623,6 +624,17 @@
         onclick={() => onAction({ type: 'setView', view: 'usage' })}
       >
         <Fa icon={faChartSimple} size="sm" />
+      </Button>
+    {/if}
+    {#if !snapshot.collaboratorOnly}
+      <Button
+        variant="ghost"
+        size="icon-compact"
+        aria-label={m.home_assistant()}
+        title={m.home_assistant()}
+        onclick={() => onAction({ type: 'toggleVoice' })}
+      >
+        <Fa icon={faMicrophone} size="sm" />
       </Button>
     {/if}
   </footer>
