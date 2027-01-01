@@ -4,8 +4,13 @@
   import { conversationPanelId } from '$features/desktop-views/sdk/workspace';
   import { m } from '$shared/paraglide/messages.js';
   import { CHIEF_WORKSPACE_ID } from '$features/desktop-views/sdk/contracts';
-  import { formatConnectionLabel } from '$features/desktop-views/sdk/platform';
   import {
+    assistantBackendId,
+    formatConnectionLabel,
+    hasCapability,
+  } from '$features/desktop-views/sdk/platform';
+  import {
+    localAssistantMessageRequested,
     selectAgentSession,
     store,
     selectActiveTab,
@@ -28,6 +33,8 @@
     shortcutOnly = false,
   }: { workspaceId: string; onAssistant: () => void; shortcutOnly?: boolean } = $props();
   const provider = selectHasResolvableProvider();
+  // Older hosts and Intent Web can only reach the Assistant of the machine in view.
+  const reachesLocal = Boolean(localAssistantMessageRequested) && hasCapability('windowChrome');
   let voice = $state<ReturnType<typeof AssistantVoice>>();
   export function start() {
     voice?.start();
@@ -99,8 +106,27 @@
       panelId ? selectPanels.select(store.state, id)[panelId]?.tabs : undefined,
     );
   }
+  function withContext(
+    text: string,
+    context: (AssistantVoiceContext & { backendId?: string }) | null,
+  ) {
+    return context
+      ? text + '\n\nIntent context: ' + JSON.stringify({ ...context, label: undefined })
+      : text;
+  }
   async function send(text: string, context: AssistantVoiceContext | null) {
     if (!valid(context)) throw new Error('Assistant context changed');
+    if (reachesLocal) {
+      const host = selectCurrentConnection.select(store.state);
+      const backendId = host ? assistantBackendId(host) : null;
+      const { ok } = await store.dispatch(
+        localAssistantMessageRequested({
+          text: withContext(text, context && backendId ? { ...context, backendId } : context),
+        }),
+      );
+      if (!ok) throw new Error('Assistant unavailable');
+      return;
+    }
     // Reject a stale destination before navigating away from the source chat.
     if (target && currentThread() !== target) throw new Error('Assistant thread changed');
     onAssistant();
@@ -109,11 +135,12 @@
     const thread = currentThread();
     if (!thread || (target && target !== thread) || !valid(context))
       throw new Error('Assistant unavailable');
-    const request = context
-      ? text + '\n\nIntent context: ' + JSON.stringify({ ...context, label: undefined })
-      : text;
     store.dispatch(
-      sendMessage(thread, { wsId: CHIEF_WORKSPACE_ID, text: request, agentName: 'Assistant' }),
+      sendMessage(thread, {
+        wsId: CHIEF_WORKSPACE_ID,
+        text: withContext(text, context),
+        agentName: 'Assistant',
+      }),
     );
   }
 </script>
@@ -131,7 +158,7 @@
 </div>
 
 <style>
-  /* The host panel uses raw color channels, which leave it transparent. */
+  /* Older hosts use raw color channels, which leave the panel transparent. */
   .bench-voice :global(.assistant-voice) {
     background: hsl(var(--background));
     color: hsl(var(--foreground));

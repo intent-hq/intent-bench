@@ -60,6 +60,9 @@
     onAction: (action: FrameBenchAction) => void;
   } = $props();
 
+  // Older hosts do not provide the talk label.
+  const talkLabel = (m.bench_voice_text9 ?? m.home_assistant)();
+
   let query = $state('');
   let searching = $state(false);
   let searchInput = $state<HTMLInputElement>();
@@ -630,8 +633,8 @@
       <Button
         variant="ghost"
         size="icon-compact"
-        aria-label={m.home_assistant()}
-        title={m.home_assistant()}
+        aria-label={talkLabel}
+        title={talkLabel}
         onclick={() => onAction({ type: 'toggleVoice' })}
       >
         <Fa icon={faMicrophone} size="sm" />
